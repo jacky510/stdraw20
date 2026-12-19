@@ -2985,13 +2985,11 @@ def _column_trial(plan, nodes, widths, card_h, cfg, edges, why=None,
             "press_bad": press_bad}
 
 
-def _trial_mirror_report(plan, edges, cfg):
+def _routes_mirror_report(nodes_px, edges, routes, cfg):
     """B2 reciprocal-pair mirror accounting on TRIAL-time geometry (the
     certificate recomputes the same predicate on the delivered geometry —
     one predicate, two measurement points, no declared-intent shortcut)."""
     from . import symmetry as _sym
-    nodes_px = plan["nodes_px"]
-    routes = plan["routes"]
     xs0 = min(p[0] - p[2] / 2 for p in nodes_px.values())
     xs1 = max(p[0] + p[2] / 2 for p in nodes_px.values())
     v4ish = {
@@ -3004,6 +3002,26 @@ def _trial_mirror_report(plan, edges, cfg):
         "viewBox": [0, 0, (xs1 - xs0) + 2 * cfg.clearance, 0],
     }
     return _sym.s2_mirror_report(v4ish)
+
+
+def _trial_mirror_report(plan, edges, cfg):
+    """Column-trial adapter for _routes_mirror_report."""
+    return _routes_mirror_report(plan["nodes_px"], edges, plan["routes"],
+                                 cfg)
+
+
+def _planarity_lower_bound(nodes, edges):
+    """Engine-proven Q1 lower bound: 0 when the graph is planar (a
+    planar graph admits a 0-crossing drawing), else None (unresolved).
+    Deterministic; networkx failure degrades honestly to None."""
+    try:
+        import networkx as _nx
+        _G = _nx.Graph()
+        _G.add_nodes_from(nodes)
+        _G.add_edges_from(edges)
+        return 0 if _nx.check_planarity(_G)[0] else None
+    except Exception:
+        return None
 
 
 def _column_fourlayer(graph, col_plan, classic_plan, nodes, widths, card_h,
@@ -3047,16 +3065,7 @@ def _column_fourlayer(graph, col_plan, classic_plan, nodes, widths, card_h,
     # Q1 proven lower bound: planarity of the underlying graph proves
     # the 0-crossing floor (bound semantics: proven_lower_bound when the
     # observed C* meets it, honest best_observed otherwise).
-    _plb = None
-    try:
-        import networkx as _nx
-        _G = _nx.Graph()
-        _G.add_nodes_from(nodes)
-        _G.add_edges_from(edges)
-        if _nx.check_planarity(_G)[0]:
-            _plb = 0
-    except Exception:
-        _plb = None
+    _plb = _planarity_lower_bound(nodes, edges)
     _evals = []
     for _i, (_nm, _pl) in enumerate((("column", classic_plan),
                                      ("column-axis", axis_plan))):
@@ -3740,7 +3749,31 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                            if min(_i.get("ang_a", ANCHOR_MIN_DEG),
                                   _i.get("ang_b", ANCHOR_MIN_DEG)) < ANCHOR_MIN_DEG - 1e-9)
             _pressbad0 = sum(1 for _i in _routes0.values() if _i.get("press", 0))
-            if _pairs0 > 2 or _clrbad0 or _angbad0 or _pressbad0:
+            # v2.1 S1 · second installment — quality-band trigger + four-layer
+            # comparison (owner verdict 12-19: poplog was the smoke test; the
+            # n<=10 wall is the target).  The historical ladder fired only at
+            # pairs > 2 — the certified_b band-1 semantics of the 11-20
+            # window.  The quality band (n <= 10) grades best-or-nothing, so
+            # ANY crossing triggers the candidate ladder there.  The
+            # comparison is upgraded to the four-layer order: F breach flags,
+            # then Q1 crossing pairs, then breach counts, then the Q2 O_form
+            # bucket — an equal-crossing candidate with better form wins
+            # (strict improvement only; full ties keep the incumbent
+            # byte-for-byte).
+            _q1_floor = 0 if len(nodes) <= 10 else 2
+            if _pairs0 > _q1_floor or _clrbad0 or _angbad0 or _pressbad0:
+                from . import fourlayer as _fl
+
+                def _fl_score(_pairs, _clr, _ang, _press, _np, _rts):
+                    _mirror = _routes_mirror_report(_np, edges, _rts, cfg)
+                    _o = _fl.o_form(_np, edges, _rts, mirror_report=_mirror)
+                    _bucket = math.floor(_o["total"] /
+                                         max(0.5, 1e-3 * abs(_o["total"])))
+                    return (1 if _press else 0, 1 if _clr else 0,
+                            1 if _ang else 0, _pairs,
+                            _press, _clr, _ang, _bucket, _o["total"])
+
+                _np0 = {v: (pos[v], y[v], widths[v], card_h) for v in nodes}
                 # The router layer's second move: joint rerouting of crossing pairs (breaks the mutual-local-optimum deadlock). quality=True is what
                 # expands the stair candidate pool - gated path only; the normal path (including polish's _route_total) keeps the historical
                 # candidate pool, zero perturbation for passing cases.
@@ -3755,10 +3788,6 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                                if min(_i.get("ang_a", ANCHOR_MIN_DEG),
                                       _i.get("ang_b", ANCHOR_MIN_DEG)) < ANCHOR_MIN_DEG - 1e-9)
                 _pressbadA = sum(1 for _i in _routesA.values() if _i.get("press", 0))
-                _gate0 = (_pairs0, _clrbad0, _angbad0, _pressbad0)
-                _best = (_gate0, None, None, None, _routes0)
-                if (_pairsA, _clrbadA, _angbadA, _pressbadA) < _best[0]:
-                    _best = ((_pairsA, _clrbadA, _angbadA, _pressbadA), pos, y, rows, _routesA)
                 # The layout layer's second move: deterministic (row, order) reorder -> 24px repack -> hard-gate polish
                 # -> routing -> joint reroute
                 _order2 = _reorder_rows(edges, rows)
@@ -3788,14 +3817,117 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                                if min(_i.get("ang_a", ANCHOR_MIN_DEG),
                                       _i.get("ang_b", ANCHOR_MIN_DEG)) < ANCHOR_MIN_DEG - 1e-9)
                 _pressbad2 = sum(1 for _i in _rt2.values() if _i.get("press", 0))
-                if (_pairs2, _clrbad2, _angbad2, _pressbad2) < _best[0]:
-                    _best = ((_pairs2, _clrbad2, _angbad2, _pressbad2),
-                             _pos2, _y2, _order2, _rt2)
-                if _best[1] is None:
-                    routes_final = _best[4]      # placement unchanged but the routes were swapped for better ones
-                elif _best[0] < _gate0:
-                    pos, y, rows = _best[1], _best[2], _best[3]
-                    routes_final = _best[4]
+                # Four-layer candidates (index order = tie order; the
+                # incumbent wins every full tie, byte-for-byte).
+                _cands = [
+                    ("incumbent", _pairs0, _clrbad0, _angbad0, _pressbad0,
+                     _routes0, None, None, None),
+                    ("rerouteA", _pairsA, _clrbadA, _angbadA, _pressbadA,
+                     _routesA, None, None, None),
+                    ("reorderB", _pairs2, _clrbad2, _angbad2, _pressbad2,
+                     _rt2, _pos2, _y2, _order2),
+                ]
+
+                def _route_candidate(_cpos, _cy, _crows):
+                    """repack-free polish + route + joint reroute for a
+                    placement candidate; returns the evidence tuple."""
+                    _cp, _scx, _crt0 = _polish(core, edges, _crows, _cpos,
+                                               _cy, widths, card_h, cfg,
+                                               hard_gates=True)
+                    _cr = Router({v: (_cp[v], _cy[v], widths[v], card_h)
+                                  for v in nodes}, edges, cfg.clearance,
+                                 cfg.pitch, quality=True)
+                    _crt = _cr.joint_reroute(dict(_cr.route_all()))
+                    _cpr = _cr.final_crossing_pairs(_crt)
+                    _ccl = sum(1 for _i in _crt.values()
+                               if _i.get("min_clear") is not None
+                               and _i["min_clear"] < cfg.clearance - 1e-6)
+                    _can = sum(1 for _i in _crt.values()
+                               if min(_i.get("ang_a", ANCHOR_MIN_DEG),
+                                      _i.get("ang_b", ANCHOR_MIN_DEG))
+                               < ANCHOR_MIN_DEG - 1e-9)
+                    _cps = sum(1 for _i in _crt.values() if _i.get("press", 0))
+                    return _cpr, _ccl, _can, _cps, _crt, _cp, _cy, _crows
+
+                # §C2 candidate: Sugiyama phase-2 barycenter ordering — the
+                # GLOBAL positional mean against the local pairwise climb
+                # of reorder_rows.  Skipped when the sweeps settle on the
+                # incumbent's rows (no new candidate).
+                from . import sugiyama as _sug
+                _rows_bc = _sug.barycenter_rows(rows, edges)
+                if _rows_bc != [list(r) for r in rows]:
+                    _pbc = _repack_x(_rows_bc, widths, cfg)
+                    _ybc = {v: cfg.top + _r * cfg.pitch
+                            for _r, _vs in enumerate(_rows_bc) for v in _vs}
+                    for _v in deg0:
+                        _pbc.setdefault(_v, pos[_v])
+                        _ybc.setdefault(_v, y[_v])
+                    _cands.append(
+                        ("barycenterC",) + _route_candidate(_pbc, _ybc,
+                                                            _rows_bc))
+                # §C1 candidate: minimum-feedback-arc-set cycle-break
+                # re-layering (exact subset DP at the quality band).
+                # Layout-only reversal scaffold — DSL directions untouched.
+                from . import feedback as _fb
+                if not _fb.is_acyclic(core, edges):
+                    _back, _fmethod = _fb.min_feedback_arc_set(core, edges)
+                    if _back:
+                        _pf, _yf, _rowsf, _ef, _pmf = _layered_placement(
+                            core, nodes, edges, deg0, widths, cfg, linestyle,
+                            break_edges=_back)
+                        _cands.append(
+                            ("feedbackD",) + _route_candidate(_pf, _yf,
+                                                              _rowsf))
+                _ledger = []
+                for _ci, (_cn, _cp, _cc, _ca, _cps, _crt, _cpx, _cpy,
+                          _crow) in enumerate(_cands):
+                    _cnp = ({v: (pos[v], y[v], widths[v], card_h)
+                             for v in nodes} if _cpx is None else
+                            {v: (_cpx[v], _cpy[v], widths[v], card_h)
+                             for v in nodes})
+                    _cs = _fl_score(_cp, _cc, _ca, _cps, _cnp, _crt)
+                    _ledger.append({"name": _cn,
+                                    "visual_crossings": _cp,
+                                    "o_form_total": _cs[8],
+                                    "score": _cs[:8]})
+                _score0 = _ledger[0]["score"]
+                _win = min(range(len(_ledger)),
+                           key=lambda _k: (_ledger[_k]["score"], _k))
+                mode_rules.append({
+                    "tier": 5, "rule": "v2.1 four-layer (layered quality band)",
+                    "triggered": _win != 0,
+                    "reason": ("winner=%s at %d crossing(s); " %
+                               (_ledger[_win]["name"],
+                                _ledger[_win]["visual_crossings"])) +
+                              " ".join("%s:pairs=%d,O=%.1f" %
+                                       (e["name"], e["visual_crossings"],
+                                        e["o_form_total"])
+                                       for e in _ledger),
+                    "trial_gate": "pass"})
+                _best_obs = min(e["visual_crossings"] for e in _ledger)
+                _plb = _planarity_lower_bound(nodes, edges)
+                pos_meta["fourlayer"] = {
+                    "weights_version": _fl.WEIGHTS_VERSION,
+                    "scope": ("layered quality band (n<=10)" if _q1_floor == 0
+                              else "layered gated escape (11-20 window)"),
+                    "best_observed_crossing": _best_obs,
+                    "proven_lower_bound": _plb,
+                    "crossing_state":
+                        ("proven_lower_bound" if _plb == _best_obs
+                         else "best_observed" if (_plb is not None
+                                                  or _best_obs == 0)
+                         else "unresolved"),
+                    "winner": _ledger[_win]["name"],
+                    "ledger": _ledger,
+                }
+                if _win == 0:
+                    routes_final = _routes0  # placement unchanged (hint = fresh route_all)
+                else:
+                    _wn, _wp, _wc, _wa, _wps, _wrt, _wpx, _wpy, _wrow = \
+                        _cands[_win]
+                    if _wpx is not None:
+                        pos, y, rows = _wpx, _wpy, _wrow
+                    routes_final = _wrt
         # stdraw20 Phase 2 + B: crossing-driven polish for n > 10 -- moves
         # only the endpoint nodes of defective edges (in-row swaps + bounded
         # shifts), scored by the REAL router crossing-pair count.  Skipped
@@ -4004,10 +4136,15 @@ def _same_rank_contract(core, edges, same_rank):
 
 
 def _layered_placement(core, nodes, edges, deg0, widths, cfg: AutoConfig,
-                       linestyle):
+                       linestyle, break_edges=None):
     """② layering (cycle breaking + longest path + empty-layer compression)
     + ③ placement (CP-SAT/construct x positions + even-row y + the isolated
-    node parking strip).  The default layered path of the mode chain."""
+    node parking strip).  The default layered path of the mode chain.
+
+    break_edges: edge-index set to reverse during LAYERING ONLY (the v2.1
+    C1 minimum-feedback-arc-set candidate).  None = the historical DFS
+    cycle break.  The reversal is scaffolding: the DSL edge direction and
+    the delivered arrowheads are never touched."""
     chains = None
     members_of = None
     if cfg.same_rank:
@@ -4018,7 +4155,11 @@ def _layered_placement(core, nodes, edges, deg0, widths, cfg: AutoConfig,
         _validate_same_rank(nodes, edges, deg0, cfg.same_rank)
         core_l, edges_l, rep_of, chains, members_of = _same_rank_contract(
             core, edges, cfg.same_rank)
-        _, dag = _cycle_break(core_l, edges_l)
+        if break_edges is not None:
+            dag = [((b, a) if i in break_edges else (a, b))
+                   for i, (a, b) in enumerate(edges_l)]
+        else:
+            _, dag = _cycle_break(core_l, edges_l)
         layer = _layers(core_l, dag)
         for rep, ms in members_of.items():
             for m in ms:
@@ -4027,7 +4168,11 @@ def _layered_placement(core, nodes, edges, deg0, widths, cfg: AutoConfig,
         rows = [[v for v in core if layer.get(v, 0) == r]
                 for r in range(nrow)]
     else:
-        _, dag = _cycle_break(core, edges)
+        if break_edges is not None:
+            dag = [((b, a) if i in break_edges else (a, b))
+                   for i, (a, b) in enumerate(edges)]
+        else:
+            _, dag = _cycle_break(core, edges)
         layer = _layers(core, dag)
         nrow = max(layer.values()) + 1 if core else 1
         rows = [[v for v in core if layer[v] == r] for r in range(nrow)]
@@ -5033,12 +5178,63 @@ def _repair_chain(router, routes, er_presets, engine, cfg: AutoConfig,
             _regress.append(f"{len(snap_report['failures'])} endpoint(s) unanchored")
         _timing.mark("anchor_snap.gate_eval_post")
         if _regress:
-            routes = _pre_routes
-            snap_deferred = {"density_en": round(density, 2),
-                              "reason": _regress,
-                              "moved_before_revert": snap_report["moved"]}
-            print(f"[stdraw] anchor_snap DEFERRED (dense, E/N={density:.2f}): "
-                  f"{'; '.join(_regress)} -- pre-snap routes kept", file=sys.stderr)
+            # v2.1 partial-snap retry: when the only regressions are
+            # endpoint failures (crossings / coincidence within budget),
+            # re-snap from the pre-snap canvas while SKIPPING the edges
+            # whose endpoints proved unplaceable — the placeable majority
+            # must not be buried under an all-or-nothing revert (i00:
+            # one unplaceable endpoint used to leave all 32 endpoints
+            # off-set).  Remaining off-set endpoints are honestly counted
+            # by the anchors_standard gate.
+            _cross_regress = any(r.startswith("crossings") or
+                                 r.startswith("line_coincidence")
+                                 for r in _regress)
+            _fail_edges = set()
+            if not _cross_regress and snap_report["failures"]:
+                for _fi, (_fa, _fb) in enumerate(edges):
+                    if any(f["edge"] == f"{_fa}->{_fb}"
+                           for f in snap_report["failures"]):
+                        _fail_edges.add(_fi)
+            if _fail_edges:
+                routes = {i: _clone_route(_pre_routes[i])
+                          for i in _pre_routes}
+                snap_report = router.anchor_snap(routes,
+                                                 skip_edges=_fail_edges)
+                _re_regress = []
+                _post_pairs = router.final_crossing_pairs(routes)
+                if _post_pairs > _pre_pairs + ANCHOR_SNAP_CROSS_BUDGET:
+                    _re_regress.append(
+                        f"crossings {_pre_pairs}->{_post_pairs} "
+                        f"(budget +{ANCHOR_SNAP_CROSS_BUDGET})")
+                _post_coincide = len(router._route_coincide_pairs(routes))
+                if _post_coincide > _pre_coincide + ANCHOR_SNAP_COINCIDE_BUDGET:
+                    _re_regress.append(
+                        f"line_coincidence {_pre_coincide}->{_post_coincide}")
+                if _re_regress:
+                    routes = _pre_routes
+                    snap_deferred = {"density_en": round(density, 2),
+                                     "reason": _re_regress,
+                                     "moved_before_revert":
+                                         snap_report["moved"]}
+                    print(f"[stdraw] anchor_snap DEFERRED (dense retry "
+                          f"skipped {len(_fail_edges)} edge(s), "
+                          f"E/N={density:.2f}): "
+                          f"{'; '.join(_re_regress)} -- pre-snap routes kept",
+                          file=sys.stderr)
+                else:
+                    print(f"[stdraw] anchor_snap: {snap_report['moved']} "
+                          f"endpoints snapped (dense PARTIAL retry, "
+                          f"{len(_fail_edges)} unplaceable edge(s) skipped, "
+                          f"E/N={density:.2f})", file=sys.stderr)
+            else:
+                routes = _pre_routes
+                snap_deferred = {"density_en": round(density, 2),
+                                  "reason": _regress,
+                                  "moved_before_revert": snap_report["moved"]}
+                print(f"[stdraw] anchor_snap DEFERRED (dense, "
+                      f"E/N={density:.2f}): "
+                      f"{'; '.join(_regress)} -- pre-snap routes kept",
+                      file=sys.stderr)
         else:
             _forced = len(snap_report.get("forced", []))
             print(f"[stdraw] anchor_snap: {snap_report['moved']} endpoints snapped "

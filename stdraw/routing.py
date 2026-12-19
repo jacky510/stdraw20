@@ -3582,7 +3582,7 @@ class Router:
                 high = aid
         return low, high
 
-    def anchor_snap(self, routes, max_sweeps=4):
+    def anchor_snap(self, routes, max_sweeps=4, skip_edges=()):
         """Delivery-layer endpoint snapping to the 16 standard per-box anchor set (card ref-scrubbed).
 
         jacky 2026-11-09: the 16 standard connection points (ref-scrubbed) must
@@ -3609,6 +3609,11 @@ class Router:
           3. Sweeps repeat (max max_sweeps) until no endpoint changes: an
              endpoint that failed against a neighbour's pre-snap geometry may
              become feasible after that neighbour settles.
+
+        skip_edges: edge indices left completely untouched (neither moved
+        nor counted as failures) — the v2.1 partial-snap probe uses it so
+        that one unplaceable endpoint does not bury every placeable
+        sibling under an all-or-nothing revert.
 
         Endpoints for which no anchor passes the gates stay untouched and
         are reported in the returned report (honest degradation; the
@@ -3639,6 +3644,12 @@ class Router:
             changed = False
             for i in sorted(routes):
                 a, b = self.edges[i]
+                if i in skip_edges:
+                    # v2.1 partial-snap probe: edges whose endpoints proved
+                    # unplaceable in the full attempt are skipped entirely —
+                    # untouched and uncounted (the certificate gate still
+                    # counts their endpoints honestly).
+                    continue
                 if routes[i].get("kind") == "waypoints":
                     # User-anchored waypoint edges are FROZEN here (same
                     # exemption as tier 2 below): their delivered endpoints

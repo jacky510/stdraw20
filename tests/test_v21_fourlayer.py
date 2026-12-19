@@ -302,5 +302,51 @@ class UT15CalibersSeparated(unittest.TestCase):
         self.assertGreater(rc[0]["lam3_crowd"], 0)
 
 
+class Phase2LayeredQualityBand(unittest.TestCase):
+    """Second-installment quality-band wiring (owner verdict: poplog was
+    the smoke test — the n<=10 wall is the target)."""
+
+    def test_layered_fourlayer_ledger_lands(self):
+        """n<=10 graph with residual crossings triggers the candidate
+        ladder at pairs>0 and the selection ledger travels to the
+        certificate (v21.selection)."""
+        from stdraw.metrics import certificate_auto, scene_from_auto
+        with open(os.path.join(ROOT, "tests", "fixtures", "sweep43",
+                               "random-n10-i00.cld"),
+                  encoding="utf-8") as f:
+            g = parse(f.read())
+        v4 = layout(g, AutoConfig(), "straight")
+        meta_fl = v4["meta"].get("fourlayer")
+        self.assertIsNotNone(meta_fl, "quality-band ladder must record")
+        self.assertEqual(meta_fl["scope"], "layered quality band (n<=10)")
+        self.assertEqual(meta_fl["proven_lower_bound"], 0,
+                         "random-n10-i00 is planar (proven floor)")
+        self.assertGreater(meta_fl["best_observed_crossing"], 0)
+        self.assertEqual(len(meta_fl["ledger"]), 3)
+        cert = certificate_auto(scene_from_auto(v4), graph_name=g.name,
+                                layer="2D", graph=g)
+        sel = cert["v21"].get("selection")
+        self.assertIsNotNone(sel)
+        self.assertEqual(sel["winner"], meta_fl["winner"])
+        self.assertEqual(cert["v21"]["crossings"]["state"],
+                         meta_fl["crossing_state"])
+
+    def test_partial_snap_keeps_placeable_endpoints(self):
+        """Dense probe: one unplaceable edge must not bury the placeable
+        majority — i00 delivers <= 4 membership violations (baseline:
+        32) with the offending edge honestly counted."""
+        with open(os.path.join(ROOT, "tests", "fixtures", "sweep43",
+                               "random-n10-i00.cld"),
+                  encoding="utf-8") as f:
+            g = parse(f.read())
+        v4 = layout(g, AutoConfig(), "straight")
+        from stdraw.metrics import certificate_auto, scene_from_auto
+        cert = certificate_auto(scene_from_auto(v4), graph_name=g.name,
+                                layer="2D", graph=g)
+        viol = cert["metrics"]["anchor_standard_violations"]
+        self.assertLessEqual(viol, 4,
+                             f"partial snap regressed to {viol} violations")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1109,12 +1109,14 @@ def certificate_auto(scene: dict, graph_name: str = "", layer: str = "2D",
         _rc = _v21fl.r_cost_edges(_px, [(e["a"], e["b"]) for e in edges],
                                   _rts)
         _fl = scene.get("fourlayer")
+        # .get() throughout: the v2.1 layers must never break the hygiene
+        # certificate, whatever a future selection record omits.
         out["v21"] = {
             "weights_version": _v21fl.WEIGHTS_VERSION,
             "crossings": (
                 {"searched": True,
-                 "best_observed_crossing": _fl["best_observed_crossing"],
-                 "state": _fl["crossing_state"],
+                 "best_observed_crossing": _fl.get("best_observed_crossing"),
+                 "state": _fl.get("crossing_state"),
                  "proven_lower_bound": _fl.get("proven_lower_bound")}
                 if _fl else
                 {"searched": False,
