@@ -174,6 +174,10 @@ def scene_from_auto(v4: dict) -> dict:
             "from_layout": v4["meta"].get("from_layout"),
             # line-kind statistics (arc > straight > polyline hierarchy report)
             "line_kinds": [e["route"].get("kind") for e in v4["edges"]],
+            # v2.1 S1: four-layer selection record (winner, C* three-state,
+            # per-candidate O_form ledger) — emitted only when the four-layer
+            # selection ran (column family with a competing axis variant).
+            "fourlayer": v4["meta"].get("fourlayer"),
             }
 
 
@@ -1070,6 +1074,94 @@ def certificate_auto(scene: dict, graph_name: str = "", layer: str = "2D",
             "minimization term, not a theorem guarantee. This certificate holds only "
             "for this graph and this layout"),
     }
+    # ── v2.1 S1 certificate layers (ALL additive; hygiene_grade untouched) ──
+    # §D subset: crossings three-state / structure (symmetry applicability +
+    # B2 reciprocal mirror) / routing (per-edge R_cost component detail).
+    # Every measured value recomputes on the DELIVERED geometry (this
+    # scene) — the selection ledger is carried separately as provenance.
+    try:
+        from . import symmetry as _v21sym
+        from . import fourlayer as _v21fl
+        _px = {v: (p["x"], p["y"], p["w"], p.get("h", 44))
+               for v, p in nodes.items()}
+        _kinds = scene.get("line_kinds") or [None] * len(edges)
+        _rts = {i: {"kind": _kinds[i], "points": scene["polylines"][i]}
+                for i in range(len(edges))}
+        _xs0 = min(p[0] - p[2] / 2 for p in _px.values())
+        _xs1 = max(p[0] + p[2] / 2 for p in _px.values())
+        _v4ish = {
+            "nodes": {v: {"x": p[0], "y": p[1], "w": p[2]}
+                      for v, p in _px.items()},
+            "edges": [{"a": e["a"], "b": e["b"],
+                       "route": {"kind": _kinds[i],
+                                 "points": scene["polylines"][i]}}
+                      for i, e in enumerate(edges)],
+            "viewBox": [0, 0, (_xs1 - _xs0) + 32, 0],
+        }
+        _s2 = _v21sym.s2_mirror_report(_v4ish)
+        if graph is not None:
+            _app = _v21sym.applicability(graph)
+        else:
+            _app = {"status": "unknown", "node_symmetry": "unknown",
+                    "types": [], "pi_count": 0, "pis": [],
+                    "budget_exhausted": False,
+                    "reason": "no graph object in the scene"}
+        _rc = _v21fl.r_cost_edges(_px, [(e["a"], e["b"]) for e in edges],
+                                  _rts)
+        _fl = scene.get("fourlayer")
+        out["v21"] = {
+            "weights_version": _v21fl.WEIGHTS_VERSION,
+            "crossings": (
+                {"searched": True,
+                 "best_observed_crossing": _fl["best_observed_crossing"],
+                 "state": _fl["crossing_state"],
+                 "proven_lower_bound": _fl.get("proven_lower_bound")}
+                if _fl else
+                {"searched": False,
+                 "delivered_visual_crossings": metrics["visual_crossings"]}),
+            "structure": {"symmetry_applicability": _app,
+                          "s2_mirror": _s2},
+            "routing": {"r_cost_edges": _rc,
+                        "r_cost_total": round(sum(v["total"] for v in
+                                                  _rc.values()), 1)},
+            "selection": _fl,
+        }
+    except Exception as _v21e:      # defensive: the block must never break
+        out["v21"] = {"error": repr(_v21e)}          # the hygiene certificate
+    # dual-track form status (hygiene_grade untouched): derived from the
+    # SAME named form gates that decided form_ok above — single source,
+    # no second scoring path.
+    _form_family = ("ring-cycle" if ring_mode else
+                    "column-chain" if column_mode else
+                    "symmetric" if sym_mode else
+                    "bowtie-vertex" if bowtie_mode else
+                    "spine-wing" if spine_mode else
+                    "comb-bilateral" if comb_mode else "layered")
+    _form_items = ["anchors_smooth", "min_gap_ge_16"]
+    if ring_mode:
+        _form_items += ["ring_spacing_cv_le_005", "ring_template_fit_le_005",
+                        "mutual_pairs_separated"]
+    elif column_mode:
+        _form_items += ["cv_le_035", "column_axis_aligned",
+                        "spine_pitch_uniform", "mutual_pairs_separated"]
+    elif sym_mode or bowtie_mode:
+        _form_items += ["cv_le_035", "symmetry_mirror_le_2px",
+                        "mutual_pairs_separated"]
+    elif spine_mode:
+        _form_items += ["cv_le_035", "spine_axis_le_2px",
+                        "midline_adherence_le_2px",
+                        "symmetry_mirror_le_2px", "mutual_pairs_separated"]
+    elif comb_mode:
+        _form_items += ["column_axis_aligned", "column_pitch_uniform",
+                        "hub_symmetry_le_2px", "hub_edges_straight",
+                        "mutual_pairs_separated"]
+    else:
+        _form_items += ["cv_le_035", "column_snap24_ge_060",
+                        "mutual_pairs_separated"]
+    out["form"] = {"status": "pass" if form_ok else "fail",
+                   "broken": sorted(kk for kk in _form_items
+                                    if not g.get(kk, True)),
+                   "caliber": _form_family}
     if ring_mode:
         out["honest_notes"] = out["honest_notes"] + [
             "Ring placement caliber: row alignment / 24px column snap are "

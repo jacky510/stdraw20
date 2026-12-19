@@ -1,0 +1,567 @@
+{
+ "viewBox": [
+  8.8,
+  1.0,
+  440,
+  368
+ ],
+ "nodes": {
+  "population": {
+   "x": 228.0,
+   "y": 144,
+   "w": 96
+  },
+  "births": {
+   "x": 228.0,
+   "y": 302,
+   "w": 96
+  },
+  "deaths": {
+   "x": 228.0,
+   "y": 68,
+   "w": 96
+  },
+  "rpc": {
+   "x": 228.0,
+   "y": 224,
+   "w": 96
+  }
+ },
+ "edges": [
+  {
+   "a": "population",
+   "b": "births",
+   "polarity": "+",
+   "loop_kinds": [
+    "R"
+   ],
+   "loop_color": "#c2410c",
+   "route": {
+    "kind": "arc",
+    "points": [
+     [
+      273.0,
+      144.0
+     ],
+     [
+      282.6,
+      150.1
+     ],
+     [
+      291.3,
+      156.3
+     ],
+     [
+      299.2,
+      162.5
+     ],
+     [
+      306.2,
+      168.7
+     ],
+     [
+      312.5,
+      175.0
+     ],
+     [
+      317.9,
+      181.3
+     ],
+     [
+      322.4,
+      187.7
+     ],
+     [
+      326.2,
+      194.1
+     ],
+     [
+      329.1,
+      200.5
+     ],
+     [
+      331.1,
+      207.0
+     ],
+     [
+      332.4,
+      213.5
+     ],
+     [
+      332.8,
+      220.1
+     ],
+     [
+      332.4,
+      226.7
+     ],
+     [
+      331.1,
+      233.3
+     ],
+     [
+      329.1,
+      240.0
+     ],
+     [
+      326.2,
+      246.8
+     ],
+     [
+      322.4,
+      253.5
+     ],
+     [
+      317.9,
+      260.3
+     ],
+     [
+      312.5,
+      267.2
+     ],
+     [
+      306.2,
+      274.1
+     ],
+     [
+      299.2,
+      281.0
+     ],
+     [
+      291.3,
+      287.9
+     ],
+     [
+      282.6,
+      295.0
+     ],
+     [
+      273.0,
+      302.0
+     ]
+    ],
+    "arc": true,
+    "ctrl": [
+     392.6,
+     217.2
+    ]
+   },
+   "anchors": {
+    "a": [
+     273.0,
+     144.0
+    ],
+    "b": [
+     273.0,
+     302.0
+    ]
+   },
+   "arrow": [
+    332.7,
+    222.2
+   ],
+   "arrow_dir": [
+    -0.1,
+    1.0
+   ],
+   "route_cross_edges": 0
+  },
+  {
+   "a": "births",
+   "b": "population",
+   "polarity": "+",
+   "loop_kinds": [
+    "R"
+   ],
+   "loop_color": "#c2410c",
+   "route": {
+    "kind": "arc",
+    "points": [
+     [
+      183.0,
+      302.0
+     ],
+     [
+      173.7,
+      295.5
+     ],
+     [
+      165.2,
+      288.9
+     ],
+     [
+      157.5,
+      282.4
+     ],
+     [
+      150.6,
+      275.8
+     ],
+     [
+      144.6,
+      269.3
+     ],
+     [
+      139.3,
+      262.7
+     ],
+     [
+      134.9,
+      256.2
+     ],
+     [
+      131.2,
+      249.6
+     ],
+     [
+      128.4,
+      243.0
+     ],
+     [
+      126.4,
+      236.5
+     ],
+     [
+      125.2,
+      229.9
+     ],
+     [
+      124.8,
+      223.3
+     ],
+     [
+      125.2,
+      216.7
+     ],
+     [
+      126.4,
+      210.1
+     ],
+     [
+      128.4,
+      203.5
+     ],
+     [
+      131.2,
+      196.9
+     ],
+     [
+      134.9,
+      190.3
+     ],
+     [
+      139.3,
+      183.7
+     ],
+     [
+      144.6,
+      177.1
+     ],
+     [
+      150.6,
+      170.5
+     ],
+     [
+      157.5,
+      163.9
+     ],
+     [
+      165.2,
+      157.3
+     ],
+     [
+      173.7,
+      150.6
+     ],
+     [
+      183.0,
+      144.0
+     ]
+    ],
+    "arc": true,
+    "ctrl": [
+     66.5,
+     223.6
+    ]
+   },
+   "anchors": {
+    "a": [
+     183.0,
+     302.0
+    ],
+    "b": [
+     183.0,
+     144.0
+    ]
+   },
+   "arrow": [
+    124.8,
+    223.1
+   ],
+   "arrow_dir": [
+    0.1,
+    -1.0
+   ],
+   "route_cross_edges": 0
+  },
+  {
+   "a": "population",
+   "b": "deaths",
+   "polarity": "+",
+   "loop_kinds": [
+    "B"
+   ],
+   "loop_color": "#1e6fae",
+   "route": {
+    "kind": "line",
+    "points": [
+     [
+      238.6,
+      125.0
+     ],
+     [
+      238.6,
+      87.0
+     ]
+    ]
+   },
+   "anchors": {
+    "a": [
+     238.6,
+     125.0
+    ],
+    "b": [
+     238.6,
+     87.0
+    ]
+   },
+   "arrow": [
+    238.6,
+    106.0
+   ],
+   "arrow_dir": [
+    0.0,
+    -1.0
+   ],
+   "route_cross_edges": 0
+  },
+  {
+   "a": "deaths",
+   "b": "population",
+   "polarity": "-",
+   "loop_kinds": [
+    "B"
+   ],
+   "loop_color": "#1e6fae",
+   "route": {
+    "kind": "line",
+    "points": [
+     [
+      217.4,
+      87.0
+     ],
+     [
+      217.4,
+      125.0
+     ]
+    ]
+   },
+   "anchors": {
+    "a": [
+     217.4,
+     87.0
+    ],
+    "b": [
+     217.4,
+     125.0
+    ]
+   },
+   "arrow": [
+    217.4,
+    106.0
+   ],
+   "arrow_dir": [
+    0.0,
+    1.0
+   ],
+   "route_cross_edges": 0
+  },
+  {
+   "a": "population",
+   "b": "rpc",
+   "polarity": "-",
+   "loop_kinds": [
+    "R"
+   ],
+   "loop_color": "#c2410c",
+   "route": {
+    "kind": "line",
+    "points": [
+     [
+      228.0,
+      163.0
+     ],
+     [
+      228.0,
+      205.0
+     ]
+    ]
+   },
+   "anchors": {
+    "a": [
+     228.0,
+     163.0
+    ],
+    "b": [
+     228.0,
+     205.0
+    ]
+   },
+   "arrow": [
+    228.0,
+    184.0
+   ],
+   "arrow_dir": [
+    0.0,
+    1.0
+   ],
+   "route_cross_edges": 0
+  },
+  {
+   "a": "rpc",
+   "b": "births",
+   "polarity": "-",
+   "loop_kinds": [
+    "R"
+   ],
+   "loop_color": "#c2410c",
+   "route": {
+    "kind": "line",
+    "points": [
+     [
+      228.0,
+      243.0
+     ],
+     [
+      228.0,
+      283.0
+     ]
+    ]
+   },
+   "anchors": {
+    "a": [
+     228.0,
+     243.0
+    ],
+    "b": [
+     228.0,
+     283.0
+    ]
+   },
+   "arrow": [
+    228.0,
+    263.0
+   ],
+   "arrow_dir": [
+    0.0,
+    1.0
+   ],
+   "route_cross_edges": 0
+  }
+ ],
+ "bars": {},
+ "meta": {
+  "rows": 4,
+  "rowY": [
+   92,
+   168,
+   248,
+   326
+  ],
+  "pitch": null,
+  "deg0": [],
+  "cardH": 44,
+  "fs": [
+   12.5,
+   14.0
+  ],
+  "recipe": "auto-v2",
+  "line_style": "straight",
+  "position_engine": "manual",
+  "mode_decision_trace": {
+   "engine": "manual",
+   "placement": null,
+   "manual": true,
+   "rules": [],
+   "fallback": {
+    "used": false,
+    "reason": null
+   },
+   "legacy_band_exemption": {
+    "triggered": false,
+    "detail": "manual layout: the auto mode chain did not run; routing hard gates still apply, graded honestly"
+   }
+  },
+  "from_layout": {
+   "source": "种群逻辑斯蒂-manual-layout.json",
+   "manual_viewBox": [
+    0,
+    0,
+    392,
+    320
+   ],
+   "snapped_to_2px": [
+    "births",
+    "population",
+    "rpc"
+   ],
+   "styled_edges": 4,
+   "anchor_edges": 6,
+   "user_anchors": {
+    "births->population": {
+     "src": "w",
+     "dst": "w"
+    },
+    "deaths->population": {
+     "src": "s-g2",
+     "dst": "n-g1"
+    },
+    "population->births": {
+     "src": "e",
+     "dst": "e"
+    },
+    "population->deaths": {
+     "src": "n-g2",
+     "dst": "s-g1"
+    },
+    "population->rpc": {
+     "src": "s",
+     "dst": "n"
+    },
+    "rpc->births": {
+     "src": "s",
+     "dst": "n"
+    }
+   },
+   "p3_face_slot": {
+    "clusters": [],
+    "moved": 0,
+    "coin_pairs_before": 0,
+    "coin_fixed": 0,
+    "coin_moves": [],
+    "viol_before": 0,
+    "viol_after": 0
+   }
+  },
+  "clearance": 16,
+  "router_cross_pairs": 0,
+  "anchor_snap_deferred": null,
+  "edge_rules": null,
+  "solver_available": false,
+  "routing_math": "visibility-graph Dijkstra shortest path (clearance-inflated obstacles) + tangent-arc fillet smoothing (G1, clearance-verified); crossing dual-caliber: router theory vs Liang-Barsky delivered geometry",
+  "method": "layered + crossing-minimization (CP-SAT if available) with straight/arc first-class routing and visibility-graph detour; hard gates: box-over-line=0, edge-box clearance>=16px"
+ },
+ "delivery": "stdraw-cli",
+ "interactive": true,
+ "engine_version": "1.0.0"
+}

@@ -2664,7 +2664,13 @@ def _constructed_gates(nodes_px, edges, routes, cfg, constructed):
     Same caliber as _ring_trial: press=0, edge-box clearance>=clearance,
     anchors on box edges with smoothing
     >=ANCHOR_MIN_DEG, card gap >= min_gap-2, mutual-pair separation >=4px,
-    crossings <=2.
+    crossings <=2.  The anchor caliber is per-route: routes carrying the
+    "set16" flag (the v2.1 rails / mirror arcs — members of the standard
+    16-anchor set by design) are checked against the CERTIFICATE
+    membership caliber (0.75px vs the set); every other route (router
+    output, classic constructions) keeps the historical border caliber —
+    those endpoints are anchor-snapped to the 16-set later in the repair
+    chain, exactly as the classic column delivers.
     Returns True = gate passed.
     """
     from .routing import (dist_point_rect, min_pair_dist, sample_polyline,
@@ -2694,12 +2700,27 @@ def _constructed_gates(nodes_px, edges, routes, cfg, constructed):
                 if dist_point_rect(px, py, cx, cy, w / 2, h / 2) < cfg.clearance:
                     return False
         # anchor on box edge + smoothing
+        # set16 caliber applies ONLY to routes carrying the "set16" flag
+        # (the v2.1 rails / mirror arcs — set members by design);
+        # Router-routed edges and the classic constructions (closing arc /
+        # chord arcs, border-midpoint anchors) keep the historical border
+        # caliber — they are anchor-snapped to the 16-set later in the
+        # repair chain, exactly as the classic column delivers.
+        _ck = ("set16" if (constructed.get((a, b)) or {}).get("set16")
+               else "border")
         for v, p_idx, n_idx in ((a, 0, 1), (b, len(pts) - 1, len(pts) - 2)):
             cx, cy, w, h = nodes_px[v]
             a0 = pts[p_idx]
-            if (abs(abs(a0[0] - cx) - w / 2) > abs(abs(a0[1] - cy) - h / 2) + 1e-9
-                    and abs(abs(a0[1] - cy) - h / 2) > 0.75):
-                return False
+            if _ck == "set16":
+                pts16 = _standard_anchors(cx, cy, w / 2, h / 2)
+                if not any(abs(ax2 - a0[0]) <= 0.75
+                           and abs(ay2 - a0[1]) <= 0.75
+                           for _aid, ax2, ay2 in pts16):
+                    return False
+            else:
+                if (abs(abs(a0[0] - cx) - w / 2) > abs(abs(a0[1] - cy) - h / 2) + 1e-9
+                        and abs(abs(a0[1] - cy) - h / 2) > 0.75):
+                    return False
             dx, dy = pts[n_idx][0] - a0[0], pts[n_idx][1] - a0[1]
             n = math.hypot(dx, dy)
             if n < 1e-9:
@@ -2915,22 +2936,32 @@ def _comb_trial(plan, nodes, widths, card_h, cfg, edges, why=None):
     return plan
 
 
-def _column_trial(plan, nodes, widths, card_h, cfg, edges, why=None):
+def _column_trial(plan, nodes, widths, card_h, cfg, edges, why=None,
+                  place_fn=None):
     """Column placement + routing trial gate: adopted only if the gate passes; otherwise None (fall back to layered, byte-for-byte unchanged).
 
     why: optional dict — receives the trial-gate outcome reason (mode
     decision trace).
+    place_fn: placement constructor (default columnlayout.place_column;
+    the v2.1 axis variant passes place_column_axis).
+
+    v2.1 S1: the returned dict additionally carries the trial-time
+    routing evidence (routes / crossing pairs / press-breach count) so
+    the four-layer selection compares candidates on real Router output —
+    additive keys, the adoption path reads "placed"/"deg0" only.
     """
     from . import columnlayout
     from .routing import min_pair_dist, sample_polyline
     adj = columnlayout._adjacency(edges)
+    for v in nodes:
+        adj.setdefault(v, set())
     try:
-        pos, y, meta, constructed = columnlayout.place_column(
+        pos, y, meta, constructed = (place_fn or columnlayout.place_column)(
             plan, widths, card_h, cfg, adj, edges)
-    except columnlayout.InfeasibleColumn:
+    except columnlayout.InfeasibleColumn as _e:
         if why is not None:
             why["reason"] = ("trial: constructed placement infeasible "
-                             "(InfeasibleColumn)")
+                             f"(InfeasibleColumn: {_e})")
         return None
     nodes_px = {v: (pos[v], y[v], widths[v], card_h) for v in nodes}
     router = Router(nodes_px, edges, cfg.clearance, cfg.pitch)
@@ -2947,7 +2978,111 @@ def _column_trial(plan, nodes, widths, card_h, cfg, edges, why=None):
         return None
     if why is not None:
         why["reason"] = "trial gate passed"
-    return {"placed": (pos, y, meta, constructed), "deg0": plan["deg0"]}
+    pairs = _final_pairs(nodes_px, edges, routes, cfg)
+    press_bad = sum(1 for _i in routes.values() if _i.get("press", 0))
+    return {"placed": (pos, y, meta, constructed), "deg0": plan["deg0"],
+            "nodes_px": nodes_px, "routes": routes, "pairs": pairs,
+            "press_bad": press_bad}
+
+
+def _trial_mirror_report(plan, edges, cfg):
+    """B2 reciprocal-pair mirror accounting on TRIAL-time geometry (the
+    certificate recomputes the same predicate on the delivered geometry —
+    one predicate, two measurement points, no declared-intent shortcut)."""
+    from . import symmetry as _sym
+    nodes_px = plan["nodes_px"]
+    routes = plan["routes"]
+    xs0 = min(p[0] - p[2] / 2 for p in nodes_px.values())
+    xs1 = max(p[0] + p[2] / 2 for p in nodes_px.values())
+    v4ish = {
+        "nodes": {v: {"x": p[0], "y": p[1], "w": p[2]}
+                  for v, p in nodes_px.items()},
+        "edges": [{"a": edges[i][0], "b": edges[i][1],
+                   "route": {"kind": routes[i].get("kind"),
+                             "points": routes[i]["points"]}}
+                  for i in range(len(edges))],
+        "viewBox": [0, 0, (xs1 - xs0) + 2 * cfg.clearance, 0],
+    }
+    return _sym.s2_mirror_report(v4ish)
+
+
+def _column_fourlayer(graph, col_plan, classic_plan, nodes, widths, card_h,
+                      cfg, edges, mode_rules):
+    """v2.1 S1 · four-layer selection over the column family (§A): the
+    axis-column variant (B2 reciprocal mirror reading) competes with the
+    classic side-column candidate through F/Q1/Q2/T on real-Router trial
+    evidence.
+
+    STDRAW_V21_FOURLAYER=0 disables (classic path byte-for-byte).  The
+    decision record (winner, C* three-state, per-candidate O_form ledger)
+    travels into the adopted candidate's meta -> certificate.  Returns
+    the adopted plan."""
+    from . import columnlayout as _cl
+    from . import fourlayer as _fl
+    _entry = {"tier": 3, "rule": "v2.1 four-layer (column family)",
+              "triggered": False, "reason": None, "trial_gate": None}
+    if os.environ.get("STDRAW_V21_FOURLAYER", "1") == "0":
+        _entry["reason"] = "disabled (STDRAW_V21_FOURLAYER=0)"
+        mode_rules.append(_entry)
+        return classic_plan
+    # Trigger discipline: the axis reading exists to serve the B2
+    # reciprocal-mirror semantics.  Without a reciprocal pair it would be
+    # a bare form preference (single column vs side columns) — exactly
+    # the "form trades numbers" drift class the registry guards against —
+    # so graphs without one keep the classic candidate untouched.
+    from . import symmetry as _sym
+    if not _sym.reciprocal_pairs(edges):
+        _entry["reason"] = ("no reciprocal pair — axis reading not "
+                            "applicable, classic candidate stands")
+        mode_rules.append(_entry)
+        return classic_plan
+    _tw_axis = {}
+    axis_plan = _column_trial(col_plan, nodes, widths, card_h, cfg, edges,
+                              why=_tw_axis, place_fn=_cl.place_column_axis)
+    if axis_plan is None:
+        _entry["reason"] = ("axis variant not feasible — classic candidate "
+                            f"stands ({_tw_axis.get('reason')})")
+        mode_rules.append(_entry)
+        return classic_plan
+    # Q1 proven lower bound: planarity of the underlying graph proves
+    # the 0-crossing floor (bound semantics: proven_lower_bound when the
+    # observed C* meets it, honest best_observed otherwise).
+    _plb = None
+    try:
+        import networkx as _nx
+        _G = _nx.Graph()
+        _G.add_nodes_from(nodes)
+        _G.add_edges_from(edges)
+        if _nx.check_planarity(_G)[0]:
+            _plb = 0
+    except Exception:
+        _plb = None
+    _evals = []
+    for _i, (_nm, _pl) in enumerate((("column", classic_plan),
+                                     ("column-axis", axis_plan))):
+        _evals.append({"name": _nm, "gate_ok": True,
+                       "visual_crossings": _pl["pairs"],
+                       "route_pairs": _pl["pairs"],
+                       "o": _fl.o_form(_pl["nodes_px"], edges, _pl["routes"],
+                                       mirror_report=_trial_mirror_report(
+                                           _pl, edges, cfg)),
+                       "index": _i})
+    _dec = _fl.select(_evals, proven_lower_bound=_plb)
+    if _dec is None:
+        _entry["reason"] = "no feasible candidate (selection refused)"
+        mode_rules.append(_entry)
+        return classic_plan
+    _classic_o = _evals[0]["o"]["total"]
+    _entry["triggered"] = True
+    _entry["trial_gate"] = "pass"
+    _entry["reason"] = (
+        f"winner={_dec['winner']} at C*={_dec['best_observed_crossing']} "
+        f"({_dec['crossing_state']}); O_form classic {_classic_o} vs "
+        f"axis {_evals[1]['o']['total']}")
+    mode_rules.append(_entry)
+    adopted = axis_plan if _dec["winner"] == "column-axis" else classic_plan
+    adopted["placed"][2]["fourlayer"] = _dec
+    return adopted
 
 
 def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
@@ -3043,6 +3178,15 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                                             cfg, edges, why=_tw_col)
             _rule_hit("column-chain", 3, _col is not None, column_plan,
                       _why_col, _tw_col)
+            # v2.1 S1 · the axis-column variant competes with the classic
+            # candidate through the four-layer selection (see
+            # _column_fourlayer); an infeasible or losing variant keeps
+            # the classic candidate, a graph with no reciprocal pair
+            # never generates the variant (byte-for-byte historical).
+            if column_plan is not None:
+                column_plan = _column_fourlayer(
+                    graph, _col, column_plan, nodes, widths, card_h, cfg,
+                    edges, mode_rules)
         else:
             mode_rules.append({
                 "tier": 3, "rule": "column-chain", "triggered": False,

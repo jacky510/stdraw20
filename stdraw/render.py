@@ -78,6 +78,18 @@ def _cert_css(T):
         f'.cert-detail td:not(:first-child){{font-family:{mono};font-size:10.5px}}'
         f'.cert-detail h4{{font-family:system-ui,sans-serif;font-size:12.5px;'
         f'font-weight:600;margin:8px 0 2px}}'
+        # v2.1 S1 form-facts banner (judgment-page strip; geometry-only)
+        f'.ffb{{margin-top:12px}}'
+        f'.ffb-seal{{font-family:system-ui,sans-serif;font-size:13px;'
+        f'font-weight:700;letter-spacing:2px}}'
+        f'.ffb-t{{border-collapse:collapse;margin:4px 0}}'
+        f'.ffb-t td{{border:1px solid {T["panel_border"]};padding:2px 10px;'
+        f'font-family:{mono};font-size:10.5px}}'
+        f'.ffb-t td:first-child{{font-family:system-ui,sans-serif;'
+        f'font-size:12.5px;font-weight:600}}'
+        f'.ffb-pass{{color:{T["ok"]}}}'
+        f'.ffb-fail{{color:{T["bad"]}}}'
+        f'.ffb-info{{color:{T["note"]}}}'
     )
 
 
@@ -88,6 +100,18 @@ def _cert_head(grade, sub):
     return (f'<div class="cert-head"><span class="cert-title">'
             f'QUALITY CERTIFICATE</span><span class="cert-sub">{html.escape(sub)}</span>'
             f'<span class="{stamp_cls}">{html.escape(grade)}</span></div>')
+
+
+def _form_banner_html(v4, T):
+    """v2.1 S1 judgment-page form banner: facts recomputed from the
+    DELIVERED geometry (formfacts.py); certificate fields are never
+    read (owner red line #1).  Defensive: a measurement error degrades
+    the banner, never the page."""
+    try:
+        from .formfacts import banner_html
+        return banner_html(v4, T)
+    except Exception:
+        return ""
 
 
 def render_html(v4: dict, graph_name: str = "", cert: dict = None,
@@ -534,6 +558,7 @@ h1{{font-size:18px}} svg{{background:{T["canvas_bg"]};border:1px solid {T["canva
 </style>
 <h1>stdraw 2D layout · {html.escape(graph_name)} (auto-v2: straight/arc lines first-class, zero box-press hard gate, edge-box clearance &ge;16px; position engine {engine}, line style {ls})</h1>
 {''.join(parts)}
+{_form_banner_html(v4, T)}
 {cert_html}
 {loops_html}
 <p class="note">stdraw auto-v2 · honest grading: the crossing count is an objective-function minimization term, not a theorem guarantee; this certificate holds only for this graph and this layout.</p>

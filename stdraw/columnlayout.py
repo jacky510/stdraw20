@@ -534,3 +534,241 @@ def place_column(plan, widths, card_h, cfg, adj, edges):
         },
     }
     return pos, y, meta, constructed
+
+
+# ── v2.1 S1 · axis-column variant (B2 reciprocal mirror reading) ──────────
+# The owner's poplog hand truth reads the column family differently: every
+# card on ONE axis (π = identity — not node symmetry), mutual pairs served
+# on the 16-anchor set about that axis —
+#   adjacent rows  -> two parallel rails on the n/s golden anchors
+#                     (upward edge right rail n-g2→s-g2, downward edge left
+#                      rail s-g1→n-g1; exactly the truth's ±10.62px pair),
+#   distant rows   -> mirrored double arcs on the e/w face anchors
+#                     (downward edge right arc e→e, upward edge its exact
+#                      reflection w→w — the truth's 273/183 ctrl pair),
+# spine neighbor lines stay n/s-midpoint straights, the ring closing edge
+# is one arm of a mirror pair whenever it belongs to a reciprocal pair
+# (poplog: births→population IS the left arc).
+# Determinism: order = spine order with residuals woven in at the first
+# top-to-bottom slot adjacent to a spine neighbor (reproduces the truth
+# order deaths/population/rpc/births), then by (distance, position).
+
+def _axis_pair_set(edges):
+    """Reciprocal pairs from (a, b) tuples: {sorted pair: True}."""
+    directed = set(edges)
+    return {(min(a, b), max(a, b)) for (a, b) in directed
+            if (b, a) in directed}
+
+
+def _rail_routes(nodes_px, a, b, card_h):
+    """Anchor rails for one adjacent-row reciprocal pair (a⇄b), equal
+    card widths required (offsets must coincide or the rail bends off the
+    16-set).  Returns {directed edge: route} or None.  Endpoints are
+    members of the standard 16-anchor set (inset golden points) — the
+    certificate membership caliber holds by construction."""
+    from .anchors import standard_anchors as _std
+    ax, ay, aw, ah = nodes_px[a]
+    bx, by, bw, bh = nodes_px[b]
+    if abs(aw - bw) > 2.0:
+        return None
+    anc_a = {p[0]: (p[1], p[2]) for p in _std(ax, ay, aw / 2, ah / 2)}
+    anc_b = {p[0]: (p[1], p[2]) for p in _std(bx, by, bw / 2, bh / 2)}
+    out = {}
+    # upward edge (tail below head): right rail n-g2 -> s-g1 (both +x);
+    # downward edge: left rail s-g2 -> n-g1 (both -x) — the truth's
+    # ±10.62px vertical pair.
+    for (tail, head) in ((a, b), (b, a)):
+        p0 = anc_a if tail == a else anc_b
+        p1 = anc_b if tail == a else anc_a
+        up = nodes_px[tail][1] > nodes_px[head][1]
+        if up:
+            out[(tail, head)] = {"kind": "line", "press": 0,
+                                 "set16": True,
+                                 "points": [list(p0["n-g2"]),
+                                            list(p1["s-g1"])]}
+        else:
+            out[(tail, head)] = {"kind": "line", "press": 0,
+                                 "set16": True,
+                                 "points": [list(p0["s-g2"]),
+                                            list(p1["n-g1"])]}
+    return out
+
+
+def _mirror_arc_pair(nodes_px, a, b, widths, card_h, clearance):
+    """Mirrored double arcs for one distant-row reciprocal pair (a⇄b):
+    the downward edge takes the right e→e arc, the upward edge its exact
+    reflection about the pair axis (shared bulge — the B2 ≤tol mirror
+    holds by construction, not by luck).  Joint feasibility ladder: both
+    arcs must clear every box at the SAME bulge.  Returns
+    {directed edge: route} or None.
+
+    Anchors sit on the INSET e/w face points (members of the standard
+    16-anchor set — anchors.py caliber), so anchor_snap later moves them
+    0px and the trial geometry is the delivered geometry."""
+    from .anchors import ANCHOR_INSET
+    ax, ay = nodes_px[a][0], nodes_px[a][1]
+    bx, by = nodes_px[b][0], nodes_px[b][1]
+    axis_x = (ax + bx) / 2.0
+    top, bot = (a, b) if ay < by else (b, a)
+    x_t, y_t = nodes_px[top][0], nodes_px[top][1]
+    x_b, y_b = nodes_px[bot][0], nodes_px[bot][1]
+    hw_t = widths[top] / 2 - ANCHOR_INSET
+    hw_b = widths[bot] / 2 - ANCHOR_INSET
+    # right arc: top e-face -> bottom e-face (downward edge)
+    pr = [[x_t + hw_t, y_t], [x_b + hw_b, y_b]]
+    pl = [[x_b - hw_b, y_b], [x_t - hw_t, y_t]]   # upward: bottom w -> top w
+    ymid_r = (y_t + y_b) / 2
+    chord_r = (pr[0][0] + pr[1][0]) / 2
+    # target bulge line from the outermost obstacle on each side; the SAME
+    # ctrl offset (mirrored) must clear both — so compute the binding side.
+    targ_r = None
+    targ_l = None
+    for v, (nx, ny, nw, nh) in nodes_px.items():
+        if v in (a, b):
+            continue
+        t_r = (nx + nw / 2) + clearance + 4
+        t_l = (nx - nw / 2) - clearance - 4
+        targ_r = t_r if targ_r is None else max(targ_r, t_r)
+        targ_l = t_l if targ_l is None else min(targ_l, t_l)
+    if targ_r is None:
+        targ_r = chord_r + clearance + ARC_MARGIN
+    if targ_l is None:
+        targ_l = 2 * axis_x - targ_r
+    base_ctrl_r = 2.0 * targ_r - chord_r
+    for step in (0, 48, 96, 144, 192, 240):
+        ctrl_r = [base_ctrl_r + step, ymid_r]
+        ctrl_l = [2 * axis_x - ctrl_r[0], ymid_r]
+        pts_r = _quad_points(pr[0], ctrl_r, pr[1])
+        pts_l = _quad_points(pl[0], ctrl_l, pl[1])
+        if (_arc_clear(pts_r, nodes_px, top, bot, clearance)
+                and _arc_clear(pts_l, nodes_px, bot, top, clearance)):
+            return {(top, bot): {"kind": "arc", "points": pts_r,
+                                 "ctrl": ctrl_r, "min_clear": None,
+                                 "set16": True},
+                    (bot, top): {"kind": "arc", "points": pts_l,
+                                 "ctrl": ctrl_l, "min_clear": None,
+                                 "set16": True}}
+    return None
+
+
+def place_column_axis(plan, widths, card_h, cfg, adj, edges):
+    """Axis-column placement: every core node on the axis column at
+    uniform pitch; reciprocal pairs served on the 16-anchor set about the
+    axis (rails for adjacent rows, mirrored double arcs for distant
+    rows); spine neighbor pairs stay straight; the closing edge rides its
+    mirror twin when it belongs to a reciprocal pair (poplog), else the
+    classic left closing arc; remaining distant chords keep the classic
+    right-side arcs.  Deterministic; raises InfeasibleColumn when a
+    required construction is infeasible (the trial falls back to the
+    classic candidate)."""
+    spine = plan["spine"]
+    pitch = cfg.pitch
+    # 1. axis order: spine + residuals woven at the first top-to-bottom
+    #    slot adjacent to a spine neighbor (truth order on poplog),
+    #    else the slot minimizing the neighbor distance.
+    order = list(spine)
+    in_col = set(order)
+    for r in sorted(plan["residuals"]):
+        best_pos = None
+        best_key = None
+        for i in range(len(order) + 1):
+            dist = min((abs((order.index(u) + (1 if order.index(u) >= i
+                                             else 0)) - i)
+                        for u in adj[r] if u in in_col), default=99)
+            key = (0, i) if dist == 1 else (1, dist, i)
+            if dist == 1:
+                best_pos, best_key = i, key
+                break
+            if best_key is None or key < best_key:
+                best_pos, best_key = i, key
+        order.insert(best_pos, r)
+        in_col.add(r)
+    x0 = 0
+    pos = {}
+    y = {}
+    for i, v in enumerate(order):
+        pos[v] = x0
+        y[v] = cfg.top + i * pitch
+    row_of = {v: i for i, v in enumerate(order)}
+
+    # deg0 parking strip (same caliber as the classic placement)
+    if plan["deg0"]:
+        total = sum(widths[v] for v in plan["deg0"]) + 18 * (len(plan["deg0"]) + 1)
+        cur = x0 - total / 2
+        for v in plan["deg0"]:
+            pos[v] = int(round((cur + widths[v] / 2) / 2) * 2)
+            y[v] = cfg.park_y
+            cur += widths[v] + 18
+    nodes_px = {v: (pos[v], y[v], widths[v], card_h)
+                for v in pos if v in y}
+
+    # 2. constructed routes: reciprocal pairs first, then closing, chords
+    constructed = {}
+    covered = set()
+    pair_designs = {}
+    for (x, y2) in sorted(_axis_pair_set(edges)):
+        if x not in row_of or y2 not in row_of:
+            continue
+        gap = abs(row_of[x] - row_of[y2])
+        if gap == 1:
+            rails = _rail_routes(nodes_px, x, y2, card_h)
+            if rails is not None:
+                constructed.update(rails)
+                covered.update(rails)
+                pair_designs[f"{x}<->{y2}"] = "rail"
+                continue
+            raise InfeasibleColumn(
+                f"reciprocal pair {x}<->{y2}: adjacent rows with unequal "
+                f"card widths have no on-set rail design")
+        if gap >= 2:
+            arcs = _mirror_arc_pair(nodes_px, x, y2, widths, card_h,
+                                    cfg.clearance)
+            if arcs is None:
+                raise InfeasibleColumn(
+                    f"reciprocal pair {x}<->{y2}: no joint-feasible "
+                    f"mirror bulge (ladder exhausted)")
+            constructed.update(arcs)
+            covered.update(arcs)
+            pair_designs[f"{x}<->{y2}"] = "mirror-arc"
+    closing = plan["closing"]
+    if closing in covered:
+        closing_side = "pair-mirror"
+    else:
+        cpos = {v: (pos[v], y[v], widths[v], card_h) for v in pos}
+        closing_route = _closing_arc(cpos, spine, widths, card_h,
+                                     cfg.clearance, {1: [], -1: []})
+        constructed[closing] = closing_route
+        covered.add(closing)
+        closing_side = "left"
+    # remaining distant spine chords: classic right-side arcs
+    eset = set(edges)
+    for (a, b) in sorted(eset):
+        if (a, b) in covered or a not in row_of or b not in row_of:
+            continue
+        if abs(row_of[a] - row_of[b]) < 2:
+            continue
+        sa = _side_arc(nodes_px, a, b, 1, widths, card_h, cfg.clearance)
+        if sa is not None:
+            constructed[(a, b)] = sa
+            covered.add((a, b))
+
+    meta = {
+        "placement": "column-chain",
+        "column": {
+            "spine": list(spine),
+            "pitch": pitch,
+            "axis_x": x0,
+            "declared_loop": plan.get("declared_loop"),
+            "closing": list(closing),
+            "closing_side": closing_side,
+            "side_columns": {},
+            "residuals": list(plan["residuals"]),
+            "axis_variant": True,
+            "axis_order": list(order),
+            "pair_designs": pair_designs,
+        },
+    }
+    # Constructed endpoints are 16-set members by design (rails at inset
+    # golden points, mirror arcs at inset e/w face midpoints) — anchor_snap
+    # later moves them 0px and the trial geometry is the delivered geometry.
+    return pos, y, meta, constructed
