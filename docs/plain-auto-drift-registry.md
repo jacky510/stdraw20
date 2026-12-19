@@ -95,3 +95,46 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   = 8px 内异边样本邻接数（计数），绕行/贴近成对偏好数据齐后按 §A3 追加；
   ③四层选择证据 = trial 期真实 Router 输出（候选间公平），证书仍以交付
   几何单真值复算（两点已分离记录）。
+
+## 登记 #2 · v2.1 S1 二期：质量档候选阶梯上 n=10 墙（2026-12-20，374d3d2）
+
+- **批准来源**：owner 12-19 判读（接受 poplog + 警示「图很简单」）后的授权
+  夜班（「全权处理后面的工作」）；TAKEOVER-PLAN 第 3→4 步过渡，
+  v2.1 §C1/C2 候选生成 + 质量档（n≤10 必达手排水平）定向。
+- **变更内容**：①layered 质量档（n≤10）逃生梯触发 pairs>2→**pairs>0**
+  （旧触发 = 11-20 窗 certified_b band-1 语义，质量档 best-or-nothing）；
+  ②候选比较升级四层序（F 破门旗 → Q1 pairs → 计数 → Q2 O_form 桶），
+  全平保 incumbent 字节不变；③两新候选——sugiyama.py barycenter 全局
+  重排（§C2 阶段 2）+ feedback.py 最小反馈边集（§C1：n≤14 位掩码子集
+  DP 精确 + ELS 贪心；反转仅布层脚手架，DSL 方向/箭头不动；
+  _layered_placement 加 break_edges）；④dense 部分吸附重试
+  （Router.anchor_snap 加 skip_edges——1 个端点放不下不再陪葬全体）。
+  选优台账进 mode trace + 证书 v21.selection。无旗标开关（行为=登记）。
+- **两腿口径**：43 图 × 2 腿，HEAD 374d3d2，**六件套 sha256 双腿全同
+  （DETERMINISM OK）**。产物 = `w0/dbg4/v21-s1/sweep43-post374d3d2/`。
+  基线 = 登记 #0。全量 pytest 401 过/1 跳（scalability n20 墙钟预算件
+  单独跑通过：253s/腿 < 300s 预算；套件内边缘抖动=既有）。
+- **汇总数字**：**grade 19 best → 20 best / 23 uncertified → 22**（唯一
+  翻转 = **bullwhip-10 uncertified c1/v1 → BEST**——语料首张 n=10 best；
+  触发校准让阶梯在 1 交叉就跑 + reorderB 找到 0 交叉 + O_form 桶在同
+  0 交叉下选 1798 < feedbackD 1944）；**交叉/grade 零降级**。
+- **n=10 面板逐图（视觉交叉与锚位违规，baseline→post）**：
+  - bullwhip-10: vis 1→0 / viol 2→0 / **grade→best**
+  - random-n10-i05: vis 4→**2**（barycenterC 首胜）/ viol 0→4（见诚实项②）
+  - random-n10-i00: vis 2→2 / viol **32→2**（部分吸附）
+  - growth-burden-10: vis 1→1 / viol **34→6**（部分吸附）
+  - i12/i04/i16/i01 等：vis 持平、viols 持平或收窄；零回归。
+- **漂移归因（42 图全表，drift-vs-baseline.json）**：全部 42 图
+  certificate/demo（v21 层 + 横幅，同登记 #1 口径）；触发板上
+  layout.json（候选采纳）；**几何漂移集中 14 张 layered 板**（阶梯
+  作用域），19 张 best 经典板全部字节级 grade 保持。
+- **诚实登记**：①i05 的 anchors 0→4——阶梯比较的是吸附前路由证据，
+  锚位归属由后段 snap/deferral 决定，二者口径未打通（候选级吸附结果
+  未计入比较）；登记为已知口径缺口，修法=候选级 snap 试算入 F 层，
+  排下一卡。②feedbackD 在语料上未胜出（环板仅 2 张且 reorderB 已
+  到 0/1 交叉）——机制保留（最小性对拍过），语料覆盖待更多环板。
+  ③i00 剩 2 交叉、i05 剩 2 交叉（手排=0）——行指派候选空间
+  （x-位置 barycenter、层指派变体）= 下一前沿，解在 rows 家族
+  未搜的连续布点空间（差距表 `w0/dbg4/v21-s1/n10-gap-table.md`）。
+- **流程教训（登记在案）**：43 图跑批与改码并行 = subprocess 按图启动
+  加载当前树 → 混码（本卡 post2 跑批作废重跑；跑批窗口禁改码）。
