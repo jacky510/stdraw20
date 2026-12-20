@@ -3094,6 +3094,91 @@ def _column_fourlayer(graph, col_plan, classic_plan, nodes, widths, card_h,
     return adopted
 
 
+def _ladder_delivered_probe(graph, nodes, edges, pos, y, rows, widths,
+                            card_h, deg0, engine, cfg: AutoConfig,
+                            linestyle, hint_routes):
+    """Delivered-caliber probe for ONE quality-band ladder candidate
+    (registry #3 fix: trial evidence vs delivered caliber).
+
+    The comparator's trial evidence (joint_reroute'd router pairs) can
+    reorder non-monotonically under the delivery pipeline (measured on
+    random-n10-i01: incumbent trial 3 pairs -> delivered 2 vis, while the
+    barycenterX challenger trial 1 pair -> delivered 3 vis).  This probe
+    replays the candidate's OWN delivery -- _plan_routes (edge placement
+    rules v1 + the graph-level legacy probe, with the candidate's trial
+    routes as the hint, exactly what adoption would hand delivery) +
+    repair chain (anchor_snap probes included) -- then assembles the v4
+    dict and recounts on the certificate: the same
+    zero-drift-measurement lesson the portfolio finalists paid for
+    (proxy calibers drifted from the delivered certificate; the pipeline
+    sequence here is the MAIN delivery sequence -- _plan_routes hint ->
+    repair chain -> hotspot reroute -> table veto -- and must evolve in
+    lockstep with layout()'s auto path; notably NOT the portfolio's
+    gate_repair tail, which the main delivery does not run).
+
+    Returns {"press", "clr", "ang", "ast", "vis", "fan"} (delivered
+    counts: box press / anchor smoothness / edge-box clearance breach /
+    anchors_standard violations / visual crossings incl. fan pairs /
+    fan subset) or None on machinery failure (the caller falls back to
+    trial evidence and records the fallback honestly in the ledger)."""
+    _reset_route_caches()
+    try:
+        # defensive clones -- the probe runs BEFORE adoption and must not
+        # scribble on what adoption will hand delivery:
+        #   1. pos/y: _assemble_v4's viewBox shift writes the dx/dy back
+        #      INTO the pos/y dicts it receives (pos[v] += dx) -- a probe
+        #      assembling on the candidate's real dicts would shift the
+        #      adopted geometry before delivery routes on it (measured on
+        #      t5-low-density-revert: shifts of +48/+168/+264 px, the
+        #      delivered canvas then diverged from the probed one).
+        #   2. hint routes: _plan_routes' no-er path wires the hint into
+        #      `routes` BY OBJECT (routes = routes_final) and the repair
+        #      chain's anchor_snap mutates routes in place -- the ladder
+        #      reuses the trial routes as the adoption hint, so the probe
+        #      must not let the chain scribble on them.
+        _pos = dict(pos)
+        _yy = dict(y)
+        _hint = ({_i: _clone_route(_r) for _i, _r in hint_routes.items()}
+                 if hint_routes else hint_routes)
+        _npx, _r, _rt, _ek, _erp, _err = _plan_routes(
+            graph, nodes, edges, _pos, _yy, widths, card_h, engine,
+            {}, _hint, None, cfg)
+        _rt, _ = _repair_chain(
+            _r, _rt, _erp, engine, cfg, nodes, edges, {}, {}, {}, {})
+        # the two post-chain passes of the auto layered delivery (no
+        # constructed edges on this path -> empty frozen set, exactly as
+        # layout() builds _cfrozen here); the router-pairs recount below
+        # is unconditional, which matches the delivery's post-pass stored
+        # count (the passes only remove crossings / serve crossing-free
+        # candidates, so pre- and post-pass counts agree unless changed).
+        if not str(engine).endswith("-construct"):
+            _visual_hotspot_reroute(_r, _rt, edges, cfg.clearance,
+                                    skip=set())
+            if cfg.table_veto:
+                _table_veto(_r, _rt, graph, skip=set())
+        _rpairs = _delivered_crossing_pairs(
+            [(edges[_i][0], edges[_i][1],
+              [(_dq(px), _dq(py)) for px, py in _rt[_i]["points"]])
+             for _i in sorted(_rt)])
+        _v4 = _assemble_v4(
+            graph, nodes, edges, _rt, _pos, _yy, widths, card_h,
+            deg0, rows, engine, {}, None, None, [], _rpairs, None, _erp,
+            cfg, linestyle)
+        from .metrics import certificate_auto, scene_from_auto
+        _cert = certificate_auto(scene_from_auto(_v4), layer="2D",
+                                 graph=graph)
+        _m = _cert["metrics"]
+        return {"press": _m["box_press_1px"],
+                "ang": _m["anchor_violations"],
+                "clr": 0 if _cert["gates"].get("edge_box_clear_ge_16")
+                else 1,
+                "ast": _m["anchor_standard_violations"],
+                "vis": _m["visual_crossings"],
+                "fan": _m["fan_visual_crossings"]}
+    except Exception:
+        return None
+
+
 def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                  linestyle, cfg: AutoConfig):
     """②'' mode priority chain (layout aesthetics v2) + plan adoption.
@@ -3851,10 +3936,12 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                     _cps = sum(1 for _i in _crt.values() if _i.get("press", 0))
                     return _cpr, _ccl, _can, _cps, _crt, _cp, _cy, _crows
 
-                # §C2 candidate: Sugiyama phase-2 barycenter ordering — the
-                # GLOBAL positional mean against the local pairwise climb
-                # of reorder_rows.  Skipped when the sweeps settle on the
-                # incumbent's rows (no new candidate).
+                # §C2 candidates: Sugiyama phase-2 barycenter ordering —
+                # the GLOBAL positional mean against the local pairwise
+                # climb of reorder_rows, in two calibers: the in-row index
+                # (classic) and the neighbor X-mean from the solved
+                # geometry (moves index-stable incumbents).  Each skipped
+                # when its sweeps settle on the incumbent's rows.
                 from . import sugiyama as _sug
                 _rows_bc = _sug.barycenter_rows(rows, edges)
                 if _rows_bc != [list(r) for r in rows]:
@@ -3867,6 +3954,19 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                     _cands.append(
                         ("barycenterC",) + _route_candidate(_pbc, _ybc,
                                                             _rows_bc))
+                _rows_bx = _sug.barycenter_rows(
+                    rows, edges, positions={v: pos[v] for v in pos})
+                if _rows_bx != [list(r) for r in rows] and \
+                        _rows_bx != _rows_bc:
+                    _pbx = _repack_x(_rows_bx, widths, cfg)
+                    _ybx = {v: cfg.top + _r * cfg.pitch
+                            for _r, _vs in enumerate(_rows_bx) for v in _vs}
+                    for _v in deg0:
+                        _pbx.setdefault(_v, pos[_v])
+                        _ybx.setdefault(_v, y[_v])
+                    _cands.append(
+                        ("barycenterX",) + _route_candidate(_pbx, _ybx,
+                                                            _rows_bx))
                 # §C1 candidate: minimum-feedback-arc-set cycle-break
                 # re-layering (exact subset DP at the quality band).
                 # Layout-only reversal scaffold — DSL directions untouched.
@@ -3880,7 +3980,22 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                         _cands.append(
                             ("feedbackD",) + _route_candidate(_pf, _yf,
                                                               _rowsf))
+                # Registry #3 fix — candidate-level delivered-caliber
+                # probing: every candidate replays ITS OWN delivery
+                # (_plan_routes hint = its trial routes + repair chain +
+                # hotspot + table veto) and the certificate recounts
+                # vis/anchors on the assembled canvas.  Evidence model: F
+                # flags = delivered
+                # press / clearance / smoothness / anchors_standard (the
+                # candidate-level snap trial enters F — registry #2 honest
+                # item ①), Q1 = delivered visual crossings (fan pairs
+                # included — the registry's vis caliber), Q2 stays the
+                # trial O_form bucket, T unchanged.  Full ties keep the
+                # incumbent byte-for-byte (index tie-break).  Probe
+                # machinery failure falls back to trial evidence with an
+                # honest ledger annotation.
                 _ledger = []
+                _scores = []
                 for _ci, (_cn, _cp, _cc, _ca, _cps, _crt, _cpx, _cpy,
                           _crow) in enumerate(_cands):
                     _cnp = ({v: (pos[v], y[v], widths[v], card_h)
@@ -3888,30 +4003,57 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                             {v: (_cpx[v], _cpy[v], widths[v], card_h)
                              for v in nodes})
                     _cs = _fl_score(_cp, _cc, _ca, _cps, _cnp, _crt)
+                    _ppos, _py, _prows = ((pos, y, rows) if _cpx is None
+                                          else (_cpx, _cpy, _crow))
+                    _pr = _ladder_delivered_probe(
+                        graph, nodes, edges, _ppos, _py, _prows, widths,
+                        card_h, deg0, engine, cfg, linestyle, _crt)
+                    if _pr is not None:
+                        _sc = (1 if _pr["press"] else 0,
+                               1 if _pr["clr"] else 0,
+                               1 if _pr["ang"] else 0,
+                               1 if _pr["ast"] else 0,
+                               _pr["vis"],
+                               _pr["press"], _pr["clr"], _pr["ang"],
+                               _pr["ast"], _cs[7], _cs[8])
+                    else:
+                        _sc = (1 if _cps else 0, 1 if _cc else 0,
+                               1 if _ca else 0, 0, _cp,
+                               _cps, _cc, _ca, 0, _cs[7], _cs[8])
+                    _scores.append(_sc)
                     _ledger.append({"name": _cn,
-                                    "visual_crossings": _cp,
+                                    "trial_pairs": _cp,
+                                    "delivered": _pr,
+                                    "probe_ok": _pr is not None,
                                     "o_form_total": _cs[8],
-                                    "score": _cs[:8]})
-                _score0 = _ledger[0]["score"]
-                _win = min(range(len(_ledger)),
-                           key=lambda _k: (_ledger[_k]["score"], _k))
+                                    "score": _sc})
+                _win = min(range(len(_scores)),
+                           key=lambda _k: (_scores[_k], _k))
                 mode_rules.append({
                     "tier": 5, "rule": "v2.1 four-layer (layered quality band)",
                     "triggered": _win != 0,
-                    "reason": ("winner=%s at %d crossing(s); " %
+                    "reason": ("winner=%s at %d delivered vis; " %
                                (_ledger[_win]["name"],
-                                _ledger[_win]["visual_crossings"])) +
-                              " ".join("%s:pairs=%d,O=%.1f" %
-                                       (e["name"], e["visual_crossings"],
+                                _scores[_win][4])) +
+                              " ".join("%s:pairs=%d,vis=%s,ast=%s,O=%.1f" %
+                                       (e["name"], e["trial_pairs"],
+                                        (e["delivered"] or {}).get("vis")
+                                        if e["probe_ok"] else e["trial_pairs"],
+                                        (e["delivered"] or {}).get("ast")
+                                        if e["probe_ok"] else "?",
                                         e["o_form_total"])
                                        for e in _ledger),
                     "trial_gate": "pass"})
-                _best_obs = min(e["visual_crossings"] for e in _ledger)
+                _best_obs = min((e["delivered"]["vis"] if e["probe_ok"]
+                                 else e["trial_pairs"]) for e in _ledger)
                 _plb = _planarity_lower_bound(nodes, edges)
                 pos_meta["fourlayer"] = {
                     "weights_version": _fl.WEIGHTS_VERSION,
                     "scope": ("layered quality band (n<=10)" if _q1_floor == 0
                               else "layered gated escape (11-20 window)"),
+                    "evidence": ("delivered-caliber probe: plan_routes+"
+                                 "repair chain+hotspot+veto per candidate, "
+                                 "certificate recount (registry #3 fix)"),
                     "best_observed_crossing": _best_obs,
                     "proven_lower_bound": _plb,
                     "crossing_state":
