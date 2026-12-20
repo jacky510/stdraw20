@@ -26,12 +26,17 @@ same partition of nodes, no positions involved.
 from typing import Dict, List
 
 
-def barycenter_rows(rows: List[List[str]], edges, sweeps: int = 4):
+def barycenter_rows(rows: List[List[str]], edges, sweeps: int = 4,
+                    positions: Dict[str, float] = None):
     """Phase-2 ordering sweeps on an existing row assignment.
 
     rows: [[node, ...], ...] top to bottom.  edges: iterable of
     (a, b) tuples (or Edge objects — only endpoints are read).
-    Returns new rows (same partition, deterministic order)."""
+    positions: optional {node: x} — the POSITIONAL barycenter caliber
+    (neighbor x-mean from the solved geometry instead of the in-row
+    index).  The index caliber is a fixed point on many incumbents; the
+    positional caliber carries the polish geometry and can still move
+    them.  Returns new rows (same partition, deterministic order)."""
     es = [(e[0], e[1]) if not hasattr(e, "a") else (e.a, e.b)
           for e in edges]
     rows = [list(r) for r in rows]
@@ -55,7 +60,12 @@ def barycenter_rows(rows: List[List[str]], edges, sweeps: int = 4):
         adj_r = r + direction
         if adj_r < 0 or adj_r >= len(rows):
             return
-        pos = {v: i for i, v in enumerate(rows[adj_r])}
+        if positions is not None:
+            # positional caliber: neighbor X from the solved geometry
+            pos = {v: float(positions.get(v, i))
+                   for i, v in enumerate(rows[adj_r])}
+        else:
+            pos = {v: i for i, v in enumerate(rows[adj_r])}
         keyed = []
         for i, v in enumerate(cur):
             ns = [pos[u] for u in neighbors[v] if u in pos]

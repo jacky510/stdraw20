@@ -322,7 +322,9 @@ class Phase2LayeredQualityBand(unittest.TestCase):
         self.assertEqual(meta_fl["proven_lower_bound"], 0,
                          "random-n10-i00 is planar (proven floor)")
         self.assertGreater(meta_fl["best_observed_crossing"], 0)
-        self.assertEqual(len(meta_fl["ledger"]), 3)
+        _names = [e["name"] for e in meta_fl["ledger"]]
+        for _base in ("incumbent", "rerouteA", "reorderB"):
+            self.assertIn(_base, _names, "base ladder candidates always run")
         cert = certificate_auto(scene_from_auto(v4), graph_name=g.name,
                                 layer="2D", graph=g)
         sel = cert["v21"].get("selection")
