@@ -199,6 +199,124 @@ def _layers(nodes, dag):
     return layer
 
 
+def _layers_alap(nodes, dag):
+    """As-LATE-as-possible re-layering: the mirror of _layers — longest
+    path measured from the SINKS (depth(v) = longest descent to any
+    sink), then flipped so sources stay on top.  Every edge still points
+    strictly downward (a->b forces depth(a) >= 1 + depth(b), i.e.
+    layer(a) < layer(b)), so this is a valid layered-grid partition —
+    but the row MEMBERSHIPS differ wherever chains of unequal length
+    meet, which is exactly the manual-truth territory the longest-path
+    family never searched (registry #6 gap: i00 manual = a completely
+    different partition).  Deterministic: fixed iteration order + max."""
+    preds = defaultdict(list)
+    outs = defaultdict(list)
+    for a, b in dag:
+        preds[b].append(a)
+        outs[a].append(b)
+    depth = {}
+    def calc(v):
+        if v in depth:
+            return depth[v]
+        depth[v] = 0                      # cycle guard (theoretically acyclic, just in case)
+        dv = 0 if not outs[v] else 1 + max(calc(w) for w in outs[v])
+        depth[v] = dv
+        return dv
+    for v in nodes:
+        calc(v)
+    height = (max(depth.values()) + 1) if depth else 1
+    return {v: height - 1 - depth[v] for v in depth}
+
+
+def _row_proxy(rows, edges):
+    """Row-partition crossing potential (FREE ranking instrument for
+    candidate PROPOSAL — the delivered probes judge honestly downstream):
+    over edge pairs with no shared endpoint whose row intervals overlap
+    by >= 1 row, count the pairs whose BOTH endpoint rows coincide with
+    the other edge's (the partition then forces an in-row ordering
+    conflict unless the orders agree — the upper bound of what the
+    partition alone determines).  Ties break toward fewer interval
+    overlaps.  Deterministic; O(m^2), no routing."""
+    row_of = {}
+    for r, vs in enumerate(rows):
+        for v in vs:
+            row_of[v] = r
+    einfo = []
+    for a, b in edges:
+        if a in row_of and b in row_of and a != b:
+            ra, rb = row_of[a], row_of[b]
+            if ra == rb:
+                continue
+            einfo.append((a, b, min(ra, rb), max(ra, rb)))
+    potential = 0
+    overlaps = 0
+    for i in range(len(einfo)):
+        a1, b1, l1, h1 = einfo[i]
+        for j in range(i + 1, len(einfo)):
+            a2, b2, l2, h2 = einfo[j]
+            if a1 in (a2, b2) or b1 in (a2, b2):
+                continue
+            if min(h1, h2) - max(l1, l2) < 1:
+                continue
+            overlaps += 1
+            ta = a1 if row_of[a1] < row_of[b1] else b1
+            ba = b1 if row_of[a1] < row_of[b1] else a1
+            tb = a2 if row_of[a2] < row_of[b2] else b2
+            bb = b2 if row_of[a2] < row_of[b2] else a2
+            if row_of[ta] == row_of[tb] and row_of[ba] == row_of[bb]:
+                potential += 1
+    return (potential, overlaps)
+
+
+def _rowmove_climb(rows, edges, rounds=3):
+    """Proxy-guided row-move hill climb (the second row-assignment
+    lever, registry #6 gap): single-node moves to the ADJACENT row are
+    enumerated in deterministic order (rows top-down, nodes in-row
+    order, up then down); the moved node is inserted at its neighbor
+    barycenter position (ties by node id — the classic caliber); a move
+    is applied only on a STRICTLY better _row_proxy.  Up to `rounds`
+    applied moves; returns (final_rows, applied_moves).  Free — no
+    routing; the resulting partition competes through the ladder's
+    delivered probes like every other candidate."""
+    rows = [list(r) for r in rows]
+    applied = 0
+    for _ in range(rounds):
+        best = None                       # (score, (v, r_from, r_to, pos))
+        cur = _row_proxy(rows, edges)
+        nrow = len(rows)
+        for r in range(nrow):
+            for idx, v in enumerate(rows[r]):
+                for dr in (-1, 1):
+                    tr = r + dr
+                    if tr < 0 or tr >= nrow:
+                        continue
+                    moved = [list(x) for x in rows]
+                    moved[r].remove(v)
+                    target = [x for x in moved[tr]]
+                    # neighbor-barycenter insertion (index caliber, ties
+                    # by id): mean index of v's neighbors already in the
+                    # target row, clamped
+                    nbrs = []
+                    for a, b in edges:
+                        if a == v and b in target:
+                            nbrs.append(target.index(b))
+                        if b == v and a in target:
+                            nbrs.append(target.index(a))
+                    pos = (sum(nbrs) // len(nbrs)) if nbrs else len(target)
+                    pos = max(0, min(pos, len(target)))
+                    target.insert(pos, v)
+                    moved[tr] = target
+                    moved = [x for x in moved if x]
+                    sc = _row_proxy(moved, edges)
+                    if sc < cur and (best is None or sc < best[0]):
+                        best = (sc, (v, r, tr, pos, moved))
+        if best is None:
+            break
+        rows = best[1][4]
+        applied += 1
+    return rows, applied
+
+
 def _has_solver():
     try:
         from ortools.sat.python import cp_model  # noqa: F401
@@ -3980,6 +4098,51 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                         _cands.append(
                             ("feedbackD",) + _route_candidate(_pf, _yf,
                                                               _rowsf))
+                # Row-assignment candidate (registry #6 gap): ALAP
+                # re-layering — the MIRROR longest-path partition (layers
+                # measured from the sinks).  The manual truths' row
+                # memberships live outside the longest-path-from-sources
+                # family (i00's manual partition differs completely);
+                # ALAP is the first vertex of the layer-assignment family.
+                # Skipped when it settles on the incumbent rows.  The DAG
+                # is re-derived with the same deterministic _cycle_break
+                # call _layered_placement used, so the cycle-break agrees
+                # byte-for-byte with the incumbent's layering.
+                _, _dag_alap = _cycle_break(core, edges)
+                _layer_alap = _layers_alap(core, _dag_alap)
+                _nrow_alap = ((max(_layer_alap.values()) + 1)
+                              if _layer_alap else 1)
+                _rows_alap = [r for r in
+                              ([v for v in core
+                                if _layer_alap.get(v, 0) == _r]
+                               for _r in range(_nrow_alap)) if r]
+                if _rows_alap != [list(r) for r in rows]:
+                    _pa = _repack_x(_rows_alap, widths, cfg)
+                    _ya = {v: cfg.top + _r * cfg.pitch
+                           for _r, _vs in enumerate(_rows_alap) for v in _vs}
+                    for _v in deg0:
+                        _pa.setdefault(_v, pos[_v])
+                        _ya.setdefault(_v, y[_v])
+                    _cands.append(
+                        ("alapE",) + _route_candidate(_pa, _ya, _rows_alap))
+                # Row-assignment candidate #2: the proxy-guided row-move
+                # hill climb (single-node adjacent-row moves, FREE
+                # row-partition proxy, strictly-improving steps) — the
+                # fine-grained lever the whole-partition ALAP mirror
+                # cannot express (the manual truths isolate hubs onto
+                # dedicated rows one node at a time).  Skipped when the
+                # climb applies zero moves or settles on the incumbent's
+                # rows.
+                _rows_rm, _rm_moves = _rowmove_climb(rows, edges)
+                if _rm_moves and _rows_rm != [list(r) for r in rows]:
+                    _pm = _repack_x(_rows_rm, widths, cfg)
+                    _ym = {v: cfg.top + _r * cfg.pitch
+                           for _r, _vs in enumerate(_rows_rm) for v in _vs}
+                    for _v in deg0:
+                        _pm.setdefault(_v, pos[_v])
+                        _ym.setdefault(_v, y[_v])
+                    _cands.append(
+                        ("rowmoveF",) + _route_candidate(_pm, _ym, _rows_rm))
                 # Registry #3 fix — candidate-level delivered-caliber
                 # probing: every candidate replays ITS OWN delivery
                 # (_plan_routes hint = its trial routes + repair chain +
