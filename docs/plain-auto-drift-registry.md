@@ -138,3 +138,27 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   未搜的连续布点空间（差距表 `w0/dbg4/v21-s1/n10-gap-table.md`）。
 - **流程教训（登记在案）**：43 图跑批与改码并行 = subprocess 按图启动
   加载当前树 → 混码（本卡 post2 跑批作废重跑；跑批窗口禁改码）。
+
+## 登记 #3 · barycenterX 候选实验与回退（2026-12-20 晨，0db6dda→489f174）
+
+- **实验**：位置 barycenter 候选（邻行 X 均值口径，可撼动索引口径的不动点
+  incumbent；提交 0db6dda）。
+- **双跑实测（HEAD 0db6dda，DETERMINISM OK）**：grade 面 20 best / 22
+  uncertified 持平（bullwhip-10 best 保持）；**random-n10-i01 回归：
+  视觉交叉 2→3**——阶梯以 trial 路由证据（barycenterX 1 pair 最优）选中
+  它，交付画布（吸附+修复链后）却是 3 vis，劣于 incumbent 的交付 2。
+- **裁定：回退（489f174）**。净效应为负（一板回归、零板获益），且暴露
+  登记 #2 诚实项②的完整形态：**trial 证据（joint_reroute 后路由对）与
+  交付口径（修复链+吸附后几何复数）跨候选不可单调映射**——i01 上
+  incumbent trial 3 pair 交付 2 vis，barycenterX trial 1 pair 交付 3 vis。
+  候选生成本身无罪（位置 barycenter 确实生成了索引口径到不了的行序），
+  **比较器证据模型不足**。
+- **修复方向（下一卡）**：候选级「交付口径试算」——每候选跑修复链+
+  吸附后按交付口径复数（vis/anchors），以其为 Q1 证据；成本=每候选一次
+  修复链（质量档 n≤10 可承受，需预算入阶梯）。修成前位置 barycenter
+  不入阶梯（本登记即防复发记录）。
+- **保留资产**：sugiyama.barycenter_rows 的 positions 参数（纯函数、
+  已测，随回退移除；修复卡重引）。UT 台账断言去脆化（基础三候选存在性
+  断言替代精确计数——保留于树）。
+- 流程注：0db6dda 未推送即回退（夜班窗口内自纠）；回退后树与 26c4467
+  字节级同（git diff 验证空）。
