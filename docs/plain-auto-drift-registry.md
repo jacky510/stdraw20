@@ -185,3 +185,70 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   其 plain-auto uncertified/4 交叉 vs 手排 best/0 交叉 = 质量档正式缺口
   （差距表 `w0/dbg4/v21-s1/n10-gap-table.md` 已升格标注）。21-30 档
   零考卷——fixture 工作项（owner 手排或生成考卷，依 owner 排期）。
+
+## 登记 #5 · 候选级交付口径试算：比较器证据模型修复 + 位置 barycenter 重引入（2026-12-20 午后，21ce0c0）
+
+- **批准来源**：登记 #3「修复方向（下一卡）」+ 登记 #2 诚实项①（候选级
+  snap 试算入 F 层）；owner 12-20 指令「继续 stdraw20 的工作」。全量
+  pytest 403 过/1 跳（scalability 墙钟预算件单独跑口径不变）。
+- **变更内容**：①阶梯比较器升级**候选级交付口径探针**（每候选以自身
+  试算路由为 hint 重放交付全序：`_plan_routes`（er machinery + legacy
+  probe）→ 修复链（含 anchor_snap 探针/部分吸附重试）→ hotspot reroute
+  → table veto → 组装 → 证书在交付画布上复数）；②证据模型：F 层 =
+  交付口径 press/clearance/平滑/**anchors_standard**（登记 #2 诚实项①
+  落地；owner 11-14 裁定「anchors_standard 是硬门，交叉数不可补偿」的
+  一般化），Q1 = 交付 vis（含 fan，登记册 vis 口径），Q2 保持试算
+  O_form 桶，T 不变；全平按 index 保 incumbent 字节不变；探针机器故障
+  回退试算证据并 probe_ok=false 落台账；③位置 barycenter（barycenterX）
+  随 0db6dda 资产原样重引入（sugiyama.barycenter_rows positions 口径 +
+  阶梯接线 + UT 去脆化）——其 i01 倒置（试算 1 pair 最优 → 交付 3 vis
+  + ast 2 破门）被探针精确拦截，登记 #3 的回归不可复发。无旗标开关
+  （行为=登记）。
+- **两腿口径**：43 图 × 2 腿，HEAD 21ce0c0，**六件套 sha256 双腿全同
+  （DETERMINISM OK）**。产物 =
+  `w0/dbg4/v21-s1/sweep43-post21ce0c0/`。基线 = 登记 #0。
+- **汇总**：grade 面 best **19→20**（基线 19 best → 20 best；唯一翻转
+  仍为 bullwhip-10 uncertified→BEST，登记 #2 的胜利保持；无新增 best、
+  无 best 丢失）。tragedycloud-10 grade=None rc=1 为既有（374d3d2/
+  3d0ce3b 两轮日志同）。**anchors_standard 硬门在 7 张板修通、0 张破**：
+  bullwhip-10（→BEST）+ growth-burden-10/i00/i06/i07/i12/i16（dense
+  deferral 全有全无病灶 32-34 端点离集 → 0/2 违规，登记 #2 时代未修的
+  正式缺口家族整体收敛）；i11 另修通 lines_no_coincidence。
+  **交叉 UP 3 张（F 层 ast 优先的裁定换面，两面账如实列）**：
+  - i00：cross 2→3（vis 2→4、fan +1）、ast 32→0、**coincidence 0→1
+    （新破门）**
+  - i06：cross 1→2（vis 2→3）、ast 32→0、coincidence 1→1（两侧均破，
+    持平）
+  - i19：cross 1→2（vis 2→2、fan 1→0）、ast 32→**2**（门仍破但近清）
+  其余几何漂移板 cross/vis 持平（i16 vis 3→4 fan+1 但 cross 3→3；
+  growth-burden-10 vis 1→3 fan+2 但 coincide 2→1 改善、ast 34→0）。
+- **诚实登记**：①**i05 裁定翻转**：登记 #2 的 barycenterC 首胜
+  （vis 4→2）被真比较器撤销——该胜利以 4 个交付不出的锚位换得（探针
+  实测 barycenterC 交付 ast 4/vis 2 vs reorderB ast 0/vis 4，F 层裁定
+  reorderB）；i05 回到基线交叉水平、锚位保持 0；vis 收益留给行指派
+  前沿卡（须 vis 与 anchors 两样都拿，手排真值两者皆 0 证明可达）。
+  ②**探针位置污染（本卡修复）**：`_assemble_v4` 的 viewBox 平移原地
+  回写 pos/y（t5-low-density-revert 板实测 +48/+168/+264px），探针按
+  引用传入=采纳前污染候选几何、交付画布随探针开关漂移（ast 0↔3，
+  pytest 首个失败即此）——修法=探针入口 pos/y 值克隆 + hint 路由深
+  克隆；**portfolio 终选器 `_delivered_defects` 存在同款隐患**（frozen
+  语料 dx=0 未触发，潜在，未动，工作项）。③**既有发现（非本卡引入，
+  工作项登记勿顺手修）**：a) column-unify 在分层 core≤10 路径是死路径
+  （pos 值 int 传 `_column_clusters` TypeError 被 unify try/except 静默
+  吞掉；i01 mode trace 无 column-unify 规则实测；12-19 卡的 bug——
+  owner 两次点名的「排列不整齐」实际从未生效）；b) ladder 时代
+  `_win==0` 交付 hint（=_routes0）画布与前 ladder 基线 fresh-route_all
+  画布存在缓存态分歧（i01 incumbent 探针 vis 6 vs 基线交付 vis 2 的
+  来源；hint 机制既有行为）。④**成本**：探针 ~12-15s/候选 × 4-5 候选
+  （i05 143s / i01 176s vs HEAD 99/100s）——登记 #3 要求的「预算入
+  阶梯」实测口径；43 图双跑全程 ~70 分钟（leg1 30 分 / leg2 40 分，
+  14:22–15:32）。⑤探针不覆盖 ladder 之后的
+  column-unify 段（与 portfolio 终选器同口径的既定边界；且该段当前
+  为死路径，见③a）。⑥**开放点（待 owner 表态）**：lines_no_coincidence
+  也是组装期硬门——i00 新画布 coincidence 0→1 提示 F 层是否纳入
+  coincidence 旗标（与 ast 的优先序未裁定，本卡保持 ast-only，登记
+  不裁）。
+- **漂移归因（42 图全表）**：14 张分层阶梯板 geometry/certificate
+  变（探针裁定换面，见上两面账）+ 全语料 certificate/demo 的
+  v21.selection/ledger 结构变化（登记 #1/#2 口径的 v21 层增字段）；
+  19 张 best 经典板全部字节级 grade 保持。
