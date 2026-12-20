@@ -123,19 +123,27 @@ from .anchors import standard_anchors as _std_anchors
 #   best   = floor + 0 visual crossings + the J2/J3/J4 form gates
 #            (anchor angles, spacing CV, column snap, card gap, mutual
 #            separation, placement-mode form).
-#   certified_b = floor + graded window (band-1 crossings disclosed);
-#   c           = floor + outside the window.
+#   certified_b = hygiene floor + crossing band 1 (<=2 visual) + graded
+#                 window (11..30) — the 80% band target for 11..20
+#                 (owner band directive v2, 2026-12-20);
+#   certified_c = hygiene floor + 21..30, crossings beyond band 1
+#                 disclosed — the 60% band target (the tier the 11-24
+#                 ruling reserved, revived by directive v2).
 # The four demoted items (anchor angles, CV, column snap, row spacing)
 # no longer withhold certified_b -- the manual-traffic case (0 crossings /
 # 0 press graded uncertified on CV + column snap) is fixed by design.
 JOINT_THRESHOLD = 10          # n <= JOINT_THRESHOLD: best-or-nothing (the human bar)
-GRADED_N_MAX = 30             # certified_b open for JOINT_THRESHOLD < n <= 30
-                              # (owner band amendment 2026-12-20: n<=20 the
-                              # near-human quality band -- best is the target
-                              # and the 11..20 disclosure tier stays open;
-                              # 21..30 best-effort, noticeably-below-human
-                              # accepted; n>30 no B-grade contract)
+GRADED_N_MAX = 30             # graded contract ends at 30 (n>30: no contract)
+                              # owner band directive v2 (2026-12-20 15:42):
+                              # n<=10 must reach human level (best-or-nothing);
+                              # 11..20 = 80% of human -> certified_b is the
+                              # BAND TARGET (floor clean + band-1 disclosed);
+                              # 21..30 = 60% -> certified_c is the band target
+                              # (hygiene floor clean, crossings disclosed
+                              # beyond band-1 -- the tier the 11-24 ladder
+                              # ruling's comment reserved); n>30 no contract.
 CERTIFIED_B_MAX_VISUAL = 2    # crossing band 1 ceiling (= certified_b budget)
+CERTIFIED_C_N_MIN = 20        # certified_c opens ABOVE this (the 60% band)
 SCHEMA_VERSION = 2            # certificate JSON schema marker
 
 
@@ -907,21 +915,26 @@ def certificate_auto(scene: dict, graph_name: str = "", layer: str = "2D",
     # priority order becomes the grade order.
     #   floor = J0 occlusion (box press) + J1 snugness extremes (line
     #           coincidence) + the attachment standard (16-anchor
-    #           membership) + the crossing band (visual <= 2).  Breaking
-    #           the floor is uncertified -- the lower tiers never
+    #           membership) — the HYGIENE floor.  The crossing band
+    #           (visual <= 2) sits ON TOP of the floor as its own tier:
+    #           band-1 clean + window -> certified_b; band-1 breach +
+    #           the 60% window (21..30) -> certified_c (crossings
+    #           disclosed, owner band directive v2 2026-12-20).  Breaking
+    #           the hygiene floor is uncertified -- the lower tiers never
     #           compensate.
-    #   best  = floor + 0 crossings + the J2/J3/J4 form gates (anchor
-    #           angles, spacing CV, column snap, card gap, mutual
-    #           separation, and the placement mode's form: symmetry /
-    #           spine / ring / column axis / hub straightness ...).
+    #   best  = floor + band-1 clean + 0 crossings + the J2/J3/J4 form
+    #           gates (anchor angles, spacing CV, column snap, card gap,
+    #           mutual separation, and the placement mode's form:
+    #           symmetry / spine / ring / column axis / hub straightness
+    #           ...).
     # Demoted below the crossing band by the ruling: anchor angles,
     # spacing CV, column snap, row spacing -- they separate best from
     # certified_b and can never again withhold certified_b from a
     # band-clean drawing (the manual traffic case: 0 crossings / 0 press
     # graded uncertified on CV 0.367 + column snap alone).
     floor_ok = (g["box_press_zero"] and g["edge_box_clear_ge_16"] and
-                g["anchors_standard"] and g["lines_no_coincidence"] and
-                metrics["visual_crossings"] <= CERTIFIED_B_MAX_VISUAL)
+                g["anchors_standard"] and g["lines_no_coincidence"])
+    band1_ok = metrics["visual_crossings"] <= CERTIFIED_B_MAX_VISUAL
     if ring_mode:
         form_ok = (g["anchors_smooth"] and g["min_gap_ge_16"] and
                    g["ring_spacing_cv_le_005"] and g["ring_template_fit_le_005"]
@@ -994,7 +1007,7 @@ def certificate_auto(scene: dict, graph_name: str = "", layer: str = "2D",
         grade_note = ("J0-J4 ladder clean: occlusion 0 / crossings 0 / "
                       "clearance >=16 / attachment on the 16-anchor set / "
                       "arrangement form + anchor quality all pass")
-    elif in_graded_window:
+    elif floor_ok and band1_ok and in_graded_window:
         grade = "certified_b"
         grade_note = (f"occlusion/snugness floor clean (box press 0 / "
                       f"clearance >=16 / 16-anchor set); "
@@ -1003,16 +1016,41 @@ def certificate_auto(scene: dict, graph_name: str = "", layer: str = "2D",
                       f"metrics.visual_crossing_details for human review; "
                       f"arrangement/anchor quality items in gates may still "
                       f"be imperfect (J2-J4 sit below the crossing band)")
+    elif floor_ok and CERTIFIED_C_N_MIN < n_nodes <= GRADED_N_MAX:
+        # owner band directive v2 (2026-12-20 15:42): 21..30 = 60% of
+        # human level -> certified_c is the band target: the hygiene
+        # floor (press 0 / clearance / 16-anchor set / no coincidence)
+        # holds, crossings beyond band 1 are disclosed honestly (the
+        # tier the 11-24 ladder ruling's comment reserved, revived).
+        grade = "certified_c"
+        grade_note = (f"hygiene floor clean (box press 0 / clearance >=16 "
+                      f"/ 16-anchor set / no line coincidence); "
+                      f"{metrics['visual_crossings']} visual crossing(s) "
+                      f"beyond crossing band 1 — disclosed in "
+                      f"metrics.visual_crossing_details for human review; "
+                      f"the 60% band target (owner directive v2) accepts "
+                      f"disclosed crossings above band 1, never a broken "
+                      f"hygiene floor")
     else:
         # outside the graded window only best | uncertified exist (the
         # window semantics are unchanged by the 2026-11-24 ladder ruling:
         # n <= 10 is held to the human bar outright; 11..20 carry the
-        # near-human expectation with the disclosure tier open (owner
-        # band amendment 2026-12-20); n > 30 has no B-grade contract)
-        grade = "uncertified"
-        grade_note = (f"occlusion/snugness floor clean, but outside the "
-                      f"graded window ({JOINT_THRESHOLD} < n <= "
-                      f"{GRADED_N_MAX}) and not best — honestly ungraded")
+        # certified_b band target (80% of human, owner directive v2) —
+        # crossings beyond band 1 miss it honestly; n > 30 has no
+        # graded contract)
+        if floor_ok and JOINT_THRESHOLD < n_nodes <= CERTIFIED_C_N_MIN:
+            grade = "uncertified"
+            grade_note = (f"hygiene floor clean, but {n_nodes} nodes sit in "
+                          f"the 80% band ({JOINT_THRESHOLD} < n <= "
+                          f"{CERTIFIED_C_N_MIN}) whose target is certified_b "
+                          f"(crossings within band 1) — "
+                          f"{metrics['visual_crossings']} visual crossing(s) "
+                          f"miss the band budget — honestly ungraded")
+        else:
+            grade = "uncertified"
+            grade_note = (f"occlusion/snugness floor clean, but outside the "
+                          f"graded window ({JOINT_THRESHOLD} < n <= "
+                          f"{GRADED_N_MAX}) and not best — honestly ungraded")
 
     out = {
         "schema_version": SCHEMA_VERSION,

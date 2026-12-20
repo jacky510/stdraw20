@@ -146,6 +146,47 @@ class TestCertifiedGrades(unittest.TestCase):
         self.assertTrue(self._core_ok(cert))
         self.assertEqual(cert["grade"], "certified_b")
 
+    # ---- owner band directive v2 (2026-12-20 15:42): certified_c ----
+    def test_certified_c_band_two_disclosed(self):
+        # 21..30 = 60% of human: the hygiene floor holds, crossings
+        # beyond band 1 are disclosed — certified_c is the band target.
+        cert = certificate_auto(_scene(
+            _grid(7, 3), _x_pair(0) + _x_pair(1) + _x_pair(2)))
+        self.assertEqual(cert["n"], 21)
+        self.assertTrue(self._core_ok(cert))
+        self.assertEqual(cert["metrics"]["visual_crossings"], 3)
+        self.assertEqual(cert["grade"], "certified_c")
+        self.assertIn("beyond crossing band 1", cert["grade_note"])
+
+    def test_certified_c_refused_on_hygiene_breach(self):
+        # discriminative: the same band-2 scene with a box-press breach
+        # stays uncertified — the 60% target never buys the floor.
+        cert = certificate_auto(_scene(
+            _grid(7, 3),
+            _x_pair(0) + _x_pair(1) + _x_pair(2) + [("c0r0", "e", "c2r0", "w")]))
+        self.assertFalse(cert["gates"]["box_press_zero"])
+        self.assertEqual(cert["grade"], "uncertified")
+
+    def test_certified_c_closed_below_twenty_one(self):
+        # 11..20 = the 80% band: its target is certified_b, so a band-2
+        # board honestly misses (uncertified with the band-miss note) —
+        # certified_c never reaches down into 11..20.
+        cert = certificate_auto(_scene(
+            _grid(6, 2), _x_pair(0) + _x_pair(1) + _x_pair(2)))
+        self.assertEqual(cert["n"], 12)
+        self.assertTrue(self._core_ok(cert))
+        self.assertEqual(cert["grade"], "uncertified")
+        self.assertIn("80% band", cert["grade_note"])
+
+    def test_certified_c_closed_above_thirty(self):
+        # n > 30 has no graded contract — band-2 crossings stay
+        # uncertified even with a clean hygiene floor.
+        cert = certificate_auto(_scene(
+            _grid(11, 3), _x_pair(0) + _x_pair(1) + _x_pair(2)))
+        self.assertEqual(cert["n"], 33)
+        self.assertTrue(self._core_ok(cert))
+        self.assertEqual(cert["grade"], "uncertified")
+
     def test_window_closed_above_thirty(self):
         cert = certificate_auto(_scene(_grid(11, 3), _x_pair(0)))
         self.assertEqual(cert["n"], 33)
