@@ -15,7 +15,7 @@ Honest tiering promise: if a certificate cannot be obtained we say so; we never 
 # (BEST 23 + certified_b 7, zero uncertified) with the grading contract,
 # manual pipeline and docs unfrozen.  Historical 0.8.0-era archives are
 # a separate era: certificates produced before this bump carry 0.8.0.
-__version__ = "1.0.0"
+__version__ = "0.12.0"
 
 from .model import Graph, Node, Edge, Loop, Group
 from .dsl import parse, dumps

@@ -4,7 +4,31 @@ Notable user-visible changes to **stdraw**. Entries before 0.8.0 are not
 reproduced here; the engineering version history lives in
 [AGENTS.md](AGENTS.md) ("Version" section) — pointer, not a copy.
 
-## 1.0.0 — 2026-12-09
+## 0.12.0 — unreleased (the stdraw20 v2.1 S1 line)
+
+First release cut on the **stdraw20** line (repo renamed from stdraw;
+development continues on the `table-veto` branch against the registered
+43-figure corpus).  Highlights of the v2.1 S1 campaign so far:
+
+- **v2.1 four-layer objective skeleton** (F feasibility -> Q1 crossing
+  stage with the three-state best-observed annotation -> Q2 O_form
+  additive pricing -> deterministic T tie-break) wired into the column
+  and layered-grid families; per-edge R_cost component detail travels
+  on the certificate (v21.routing).
+- **Quality-band candidate ladder** on the layered family: index +
+  positional barycenter sweeps, minimum-feedback-arc-set re-layering
+  (exact subset DP), gated reorder, dense partial anchor-snap retry.
+- **Candidate-level delivered-caliber probing**: every ladder candidate
+  replays its own delivery and the comparator counts on the assembled
+  canvas (the trial-vs-delivered inversion class eliminated).
+- **Band directive v2** (owner 2026-12-20): n<=10 must reach human
+  level; 11..20 target certified_b (80%); 21..30 target certified_c
+  (60%, hygiene floor + disclosed crossings — the tier revived);
+  n>30 no graded contract.
+
+
+
+## 1.0.0 (internal milestone, never published as a tag/release) — 2026-12-09
 
 **First independent major version** (jacky ruling: this fork does not
 follow upstream stdraw's numbering).  1.0.0 = the 30-graph reference
