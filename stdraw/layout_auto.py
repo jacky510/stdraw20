@@ -3849,12 +3849,10 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                     _cps = sum(1 for _i in _crt.values() if _i.get("press", 0))
                     return _cpr, _ccl, _can, _cps, _crt, _cp, _cy, _crows
 
-                # §C2 candidates: Sugiyama phase-2 barycenter ordering —
-                # the GLOBAL positional mean against the local pairwise
-                # climb of reorder_rows, in two calibers: the in-row index
-                # (classic) and the neighbor X-mean from the solved
-                # geometry (moves index-stable incumbents).  Each skipped
-                # when its sweeps settle on the incumbent's rows.
+                # §C2 candidate: Sugiyama phase-2 barycenter ordering — the
+                # GLOBAL positional mean against the local pairwise climb
+                # of reorder_rows.  Skipped when the sweeps settle on the
+                # incumbent's rows (no new candidate).
                 from . import sugiyama as _sug
                 _rows_bc = _sug.barycenter_rows(rows, edges)
                 if _rows_bc != [list(r) for r in rows]:
@@ -3867,19 +3865,6 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                     _cands.append(
                         ("barycenterC",) + _route_candidate(_pbc, _ybc,
                                                             _rows_bc))
-                _rows_bx = _sug.barycenter_rows(
-                    rows, edges, positions={v: pos[v] for v in pos})
-                if _rows_bx != [list(r) for r in rows] and \
-                        _rows_bx != _rows_bc:
-                    _pbx = _repack_x(_rows_bx, widths, cfg)
-                    _ybx = {v: cfg.top + _r * cfg.pitch
-                            for _r, _vs in enumerate(_rows_bx) for v in _vs}
-                    for _v in deg0:
-                        _pbx.setdefault(_v, pos[_v])
-                        _ybx.setdefault(_v, y[_v])
-                    _cands.append(
-                        ("barycenterX",) + _route_candidate(_pbx, _ybx,
-                                                            _rows_bx))
                 # §C1 candidate: minimum-feedback-arc-set cycle-break
                 # re-layering (exact subset DP at the quality band).
                 # Layout-only reversal scaffold — DSL directions untouched.
