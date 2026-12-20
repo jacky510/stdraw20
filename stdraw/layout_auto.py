@@ -3760,7 +3760,9 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
             # bucket — an equal-crossing candidate with better form wins
             # (strict improvement only; full ties keep the incumbent
             # byte-for-byte).
-            _q1_floor = 0 if len(nodes) <= 10 else 2
+            # owner band amendment 2026-12-20: the quality band (any
+            # crossing triggers the ladder) now spans n <= 20.
+            _q1_floor = 0 if len(nodes) <= 20 else 2
             if _pairs0 > _q1_floor or _clrbad0 or _angbad0 or _pressbad0:
                 from . import fourlayer as _fl
 

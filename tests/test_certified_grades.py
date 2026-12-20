@@ -137,9 +137,18 @@ class TestCertifiedGrades(unittest.TestCase):
         self.assertTrue(self._core_ok(cert))
         self.assertEqual(cert["grade"], "uncertified")
 
-    def test_window_closed_above_twenty(self):
+    def test_best_effort_band_inside_thirty(self):
+        # owner band amendment 2026-12-20: 21..30 is the best-effort band
+        # (noticeably-below-human accepted) — the disclosure tier stays
+        # open for a floor-clean one-crossing board.
         cert = certificate_auto(_scene(_grid(7, 3), _x_pair(0)))
         self.assertEqual(cert["n"], 21)
+        self.assertTrue(self._core_ok(cert))
+        self.assertEqual(cert["grade"], "certified_b")
+
+    def test_window_closed_above_thirty(self):
+        cert = certificate_auto(_scene(_grid(11, 3), _x_pair(0)))
+        self.assertEqual(cert["n"], 33)
         self.assertTrue(self._core_ok(cert))
         self.assertEqual(cert["grade"], "uncertified")
 

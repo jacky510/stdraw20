@@ -128,8 +128,13 @@ from .anchors import standard_anchors as _std_anchors
 # The four demoted items (anchor angles, CV, column snap, row spacing)
 # no longer withhold certified_b -- the manual-traffic case (0 crossings /
 # 0 press graded uncertified on CV + column snap) is fixed by design.
-JOINT_THRESHOLD = 10          # n <= JOINT_THRESHOLD: best / certified_b / c boundary
-GRADED_N_MAX = 20             # certified_b open for JOINT_THRESHOLD < n <= 20
+JOINT_THRESHOLD = 10          # n <= JOINT_THRESHOLD: best-or-nothing (the human bar)
+GRADED_N_MAX = 30             # certified_b open for JOINT_THRESHOLD < n <= 30
+                              # (owner band amendment 2026-12-20: n<=20 the
+                              # near-human quality band -- best is the target
+                              # and the 11..20 disclosure tier stays open;
+                              # 21..30 best-effort, noticeably-below-human
+                              # accepted; n>30 no B-grade contract)
 CERTIFIED_B_MAX_VISUAL = 2    # crossing band 1 ceiling (= certified_b budget)
 SCHEMA_VERSION = 2            # certificate JSON schema marker
 
@@ -1001,7 +1006,9 @@ def certificate_auto(scene: dict, graph_name: str = "", layer: str = "2D",
     else:
         # outside the graded window only best | uncertified exist (the
         # window semantics are unchanged by the 2026-11-24 ladder ruling:
-        # n <= 10 is held to the human bar, n > 20 has no B-grade contract)
+        # n <= 10 is held to the human bar outright; 11..20 carry the
+        # near-human expectation with the disclosure tier open (owner
+        # band amendment 2026-12-20); n > 30 has no B-grade contract)
         grade = "uncertified"
         grade_note = (f"occlusion/snugness floor clean, but outside the "
                       f"graded window ({JOINT_THRESHOLD} < n <= "

@@ -29,7 +29,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CORPUS = os.path.join(ROOT, "benchmarks", "corpus", "classic")
 
 # stdraw20 graded token space (K4): best | certified_b | c | uncertified,
-# the two intermediate grades window-bound to 11..20.
+# the disclosure grade is window-bound to 11..30 (owner band
+# amendment 2026-12-20: quality n<=20, best-effort 21..30, >30 none).
 GRADE_TOKENS = {"best", "certified_b", "uncertified"}  # 2026-11-24: the "c" grade retired by the crossing bands
 
 
