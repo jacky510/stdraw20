@@ -162,3 +162,26 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   断言替代精确计数——保留于树）。
 - 流程注：0db6dda 未推送即回退（夜班窗口内自纠）；回退后树与 26c4467
   字节级同（git diff 验证空）。
+
+## 登记 #4 · owner 分档令修订：n≤20 质量档 / 21-30 尽力 / >30 不做（2026-12-20，3d0ce3b）
+
+- **批准来源**：owner 12-20 晨指令（stdraw20 与 stdraw/Hermes 节点范围脱钩；
+  取代 v2.1 §G 旧档）。全量 pytest 402 过/1 跳。
+- **变更内容**：`GRADED_N_MAX 20→30`（21-30 尽力档开 certified_b 披露层；
+  n>30 无 B 级契约）+ 质量档行为（layered 逃生梯 pairs>0 触发）扩到 n≤20。
+  JOINT_THRESHOLD=10 不动；11-20 保留 certified_b 近失披露层（解读已向
+  owner 报备：若要求 11-20 只认 best 则另改）。结构族上限（column 12/
+  模式链 12）与 SPREAD 门不盲扩——考卷支撑的校准卡，工作项登记。
+- **两腿口径**：43 图 × 2 腿，HEAD 3d0ce3b，**六件套 sha256 双腿全同
+  （DETERMINISM OK）**。产物 = `w0/dbg4/v21-s1/sweep43-post3d0ce3b/`。
+- **汇总**：grade 面 20 best / 22 uncertified / 1 None（与登记 #2 后持平；
+  vs 基线唯一翻转仍为 bullwhip-10→best）。**几何零漂移**（layout.json/
+  geometry_report 与 374d3d2 轮逐字节同）。
+- **漂移归因**：9 张 uncertified n≤10 板 certificate/demo 字节变 = 仅
+  grade_note 文本（「outside the graded window (10 < n <= 20)」→
+  「(10 < n <= 30)」——窗口常量进备注字符串，变更后备注如实反映新窗口；
+  其余 33 板字节全同）。
+- **语料升格登记**：credit/climate（n=18）自本登记起属质量档（n≤20），
+  其 plain-auto uncertified/4 交叉 vs 手排 best/0 交叉 = 质量档正式缺口
+  （差距表 `w0/dbg4/v21-s1/n10-gap-table.md` 已升格标注）。21-30 档
+  零考卷——fixture 工作项（owner 手排或生成考卷，依 owner 排期）。
