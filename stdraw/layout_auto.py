@@ -4143,59 +4143,53 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                         _ym.setdefault(_v, y[_v])
                     _cands.append(
                         ("rowmoveF",) + _route_candidate(_pm, _ym, _rows_rm))
-                # Planarized candidates (registry #7 pivot, Part A): the
-                # owner's hand method — planar embedding first, face
-                # expansion for space, alignment AFTER — joins the
-                # quality-band ladder.  The embeddings compete AS
-                # GENERATED: NO _polish anywhere on this path (M1-A.2:
-                # polish/anneal are row-vocabulary placement searches and
-                # would erase the emitted embedding — the registered
-                # "adoption-loses" mechanism; routing adapts to the
-                # placement, positions never move).  The generator is
-                # deterministic (no RNG; corpus-verified through the
-                # portfolio's n>10 paths).  Machinery failure -> no
-                # candidates, honest absence in the ledger.
-                try:
-                    from .planarized import run_planarized
-                    _pcands = run_planarized(graph, widths, card_h,
-                                             cfg, relax_protected=True)
-                except Exception:
-                    _pcands = []
-                for _pi, _pcand in enumerate(_pcands[:2]):
-                    _ppos = dict(_pcand["pos"])
-                    _pyy = dict(_pcand["y"])
-                    _prows = [list(r) for r in _pcand["rows"]]
-                    for _v in deg0:
-                        _ppos.setdefault(_v, pos[_v])
-                        _pyy.setdefault(_v, y[_v])
-                    # Part B note (the owner's rule "空间不够就扩大三角形
-                    # 内部空间"): a GLOBAL dilation retry was measured
-                    # harmful here — per-edge-vector compounding is not a
-                    # similarity transform (shared cards get pulled by
-                    # inconsistent vectors; i00/i05 ast exploded 2->22/30,
-                    # crossings degraded), and a pure zoom is scale-
-                    # invariant (it cannot change the route-exit ANGLES
-                    # that the ast residual is made of).  The real fix is
-                    # LOCAL face expansion with the generator's face map
-                    # (planarized._faces_of): registered as the Part B
-                    # follow-up, the owner's hand drag being the spec.
-                    # Until then planarF competes AS GENERATED, honestly.
-                    _pr = Router({v: (_ppos[v], _pyy[v], widths[v],
-                                      card_h) for v in nodes}, edges,
-                                 cfg.clearance, cfg.pitch, quality=True)
-                    _prt = _pr.joint_reroute(dict(_pr.route_all()))
-                    _pprobe = _ladder_delivered_probe(
-                        graph, nodes, edges, _ppos, _pyy, _prows,
-                        widths, card_h, deg0, engine, cfg, linestyle,
-                        _prt)
-                    if _pprobe is None:
-                        continue
-                    _cands.append(
-                        ("planarF%d" % _pi,
-                         _pr.final_crossing_pairs(_prt),
-                         _pprobe["clr"], _pprobe["ang"],
-                         _pprobe["press"],
-                         _prt, _ppos, _pyy, _prows))
+                # Planarized candidates (registry #8, Part B): the owner's
+                # hand method — planar embedding first, face expansion for
+                # space, alignment AFTER — joins the quality-band ladder
+                # at TWO construction scales: the tight 1.0 build and the
+                # face-expansion caliber 1.5 (measured on i00: ast 2 -> 0
+                # — the CONSTRUCTION adapts to the larger gaps, unlike the
+                # scale-invariant post-moves whose failures are registered
+                # in #8).  The embeddings compete AS GENERATED: NO _polish
+                # anywhere on this path (M1-A.2: polish/anneal are
+                # row-vocabulary placement searches and would erase the
+                # emitted embedding — the registered "adoption-loses"
+                # mechanism; routing adapts to the placement, positions
+                # never move).  The generator is deterministic (no RNG;
+                # corpus-verified through the portfolio's n>10 paths).
+                # Machinery failure -> no candidates, honest absence in
+                # the ledger.
+                for _psc in ("1.0", "1.5"):
+                    try:
+                        from .planarized import run_planarized
+                        _pcands = run_planarized(graph, widths, card_h,
+                                                 cfg, relax_protected=True,
+                                                 lc_scale=float(_psc))[:1]
+                    except Exception:
+                        _pcands = []
+                    for _pcand in _pcands:
+                        _ppos = dict(_pcand["pos"])
+                        _pyy = dict(_pcand["y"])
+                        _prows = [list(r) for r in _pcand["rows"]]
+                        for _v in deg0:
+                            _ppos.setdefault(_v, pos[_v])
+                            _pyy.setdefault(_v, y[_v])
+                        _pr = Router({v: (_ppos[v], _pyy[v], widths[v],
+                                          card_h) for v in nodes}, edges,
+                                     cfg.clearance, cfg.pitch, quality=True)
+                        _prt = _pr.joint_reroute(dict(_pr.route_all()))
+                        _pprobe = _ladder_delivered_probe(
+                            graph, nodes, edges, _ppos, _pyy, _prows,
+                            widths, card_h, deg0, engine, cfg, linestyle,
+                            _prt)
+                        if _pprobe is None:
+                            continue
+                        _cands.append(
+                            ("planarF%s" % _psc,
+                             _pr.final_crossing_pairs(_prt),
+                             _pprobe["clr"], _pprobe["ang"],
+                             _pprobe["press"],
+                             _prt, _ppos, _pyy, _prows))
                 # Registry #3 fix — candidate-level delivered-caliber
                 # probing: every candidate replays ITS OWN delivery
                 # (_plan_routes hint = its trial routes + repair chain +

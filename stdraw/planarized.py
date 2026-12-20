@@ -231,13 +231,20 @@ def run_planarized(graph, widths, card_h, cfg,
                    max_delete=PLANAR_MAX_DELETE,
                    cap_sets=PLANAR_MAX_DELETION_SETS,
                    st_cap=PLANAR_MAX_ST_PER_SET,
-                   relax_protected=False):
+                   relax_protected=False, lc_scale=1.0):
     """Construction core.  Returns a list of candidate dicts of the
     portfolio shape {"pos", "y", "rows", "meta"} (may be empty).  Raises
     PlanarProbeUnavailable for topological non-triggers (honest record).
 
     widths/card_h/cfg come from the calling pipeline (layout_auto) so the
     construction measures cards exactly like the evaluation does.
+    lc_scale inflates the CONSTRUCTION spacing (pitch / card_gap /
+    gap_col) — the owner's face-expansion rule at the construction
+    caliber: the packing ADAPTS to the larger gaps (a different
+    construction, not a scale-invariant post-move), which is what lets
+    route exits reach anchor slots the tight packing denied (measured
+    on random-n10-i00: ast 2 -> 0 at 1.5 while the same dilation applied
+    POST-hoc exploded ast 2 -> 22).
     """
     edges = sorted(tuple(sorted((e.a, e.b))) for e in graph.edges)
     nodes, core_edges = _core(edges)
@@ -264,9 +271,9 @@ def run_planarized(graph, widths, card_h, cfg,
 
     min_gap = getattr(cfg, "min_gap", 16)
     lc = LayoutConfig(card_h=int(card_h),
-                      pitch=int(card_h) + int(min_gap),
-                      card_gap=int(min_gap),
-                      gap_col=int(min_gap))
+                      pitch=int((card_h + min_gap) * lc_scale),
+                      card_gap=int(min_gap * lc_scale),
+                      gap_col=int(min_gap * lc_scale))
     pl = PlanarLayout(graph, lc, card_widths=dict(widths))
 
     emitted = []
