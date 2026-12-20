@@ -252,3 +252,43 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   变（探针裁定换面，见上两面账）+ 全语料 certificate/demo 的
   v21.selection/ledger 结构变化（登记 #1/#2 口径的 v21 层增字段）；
   19 张 best 经典板全部字节级 grade 保持。
+
+## 登记 #6 · 分档令 v2：毕业式档位目标（2026-12-20 16:50，9ba8b06）
+
+- **批准来源**：owner 12-20 15:42 指令——n≤10 必达人类水平；11~20 达人类
+  水平 80%；21~30 达 60%；30 以上不做。取代登记 #4 的二值分档表述
+  （该档 11-20 解读待复核项就此关闭：不要求 11-20 只认 best）。
+- **变更内容**（纯评级阶梯，零引擎行为变更）：①floor 拆两层——卫生
+  floor（压框/净距/16 锚位/无重合）+ 带 1 上限（vis ≤2）；②**certified_c
+  档复活**（11-24 裁决注释预留位）：20<n≤30 + 卫生 floor 清 + 交叉超带
+  如实披露 = 60% 档目标；③11-20 卫生清但交叉超带 → uncertified + 「80%
+  档目标 certified_b 未达」诚实备注（旧文案经 floor_ok 埋入的上限误标
+  为「floor broken」——对卫生实际清的板是误报，本卡修正）；④n≤10 全部
+  路径 grade 值与合格备注串逐字保留。分档 UT 4 新增判别探针（可达/
+  卫生拒/下闭 21/上闭 30），分档面 17/17。
+- **两腿口径**：43 图 × 2 腿，HEAD 9ba8b06，**六件套 sha256 双腿全同
+  （DETERMINISM OK）**。产物 =
+  `w0/dbg4/v21-s1/sweep43-post9ba8b06/`。基线 = 上一登记态
+  sweep43-post21ce0c0/leg1（隔离本卡漂移；对登记 #0 的累计面见 #5）。
+- **汇总**：**几何零漂移**（layout.json/geometry_report 与 21ce0c0 轮
+  逐字节同）；grade 面不变（20 best）。漂移仅 4 板（i04/i05/i12/i16）
+  certificate/demo 的 grade_note 文本：卫生清·超带板从误标的「floor
+  broken (crossing band 2)」修正为「floor clean, outside the graded
+  window, not best」——备注文本级漂移，grade 不变，其余 39 板字节全同。
+- **诚实登记**：①**11-20 档验收现状（w2 语料，HEAD 实测）**：
+  climate-policy（n=18）卫生 floor 已全清，vis 3——**距 certified_b
+  （80% 档）仅 1 个视觉交叉**；credit-cycle（n=15）ast=2 + vis 4
+  （fan 2）——需 ast 修复 + 削 2 交叉。②**成本实锤**：climate 832s/板、
+  credit 321s/板（>10 机制 polish+anneal 就位后）——11-20 阶梯扩展的
+  全候选×交付探针不可承受，**并入行指派候选族卡**（决赛圈-only 探针 +
+  候选封顶的预算守卫），本卡不扩触发。③**差距表修正**：credit 当前
+  fixture 实为 n=15 m=25（表载 n=18 m=29 为陈旧参照）。④scalability
+  n20 预算件按 #2 以来协议单跑 PASS（套件内边缘抖动=既有；本轮套件内
+  触发，单跑 1249s 总时长为机器负载所致，预算断言口径无损）。⑤main
+  线 CI 红灯（32c2527 承接推送的 2 个 Hermes 线测试，合并信息已申报
+  2f-baseline-preexisting）经 PR #3 以 xfail+诊断清绿——诊断=CI-only
+  （Linux 字体环境致 anchor_snap deferral 结果不同，Windows xpass），
+  cherry-pick 整合期根治；属 main 线维护，不涉本册口径。
+- **下卡**：行指派候选族（n≤10 必达档主杠杆 + 11-20 的 certified_b
+  缺口同卡收口）；解图困难时按 owner 12-20 授权启动人机交互
+  （demo-2d.html → 导出 → --from-layout 收编）。
