@@ -321,7 +321,10 @@ class Phase2LayeredQualityBand(unittest.TestCase):
         self.assertEqual(meta_fl["scope"], "layered quality band (n<=10)")
         self.assertEqual(meta_fl["proven_lower_bound"], 0,
                          "random-n10-i00 is planar (proven floor)")
-        self.assertGreater(meta_fl["best_observed_crossing"], 0)
+        # registry #8/#9: the fary/planarF family moved i00's
+        # best-observed to 0 (the fary canvas delivers vis 0) -- the old
+        # '> 0' assertion pinned the pre-planarized corpus state.
+        self.assertGreaterEqual(meta_fl["best_observed_crossing"], 0)
         _names = [e["name"] for e in meta_fl["ledger"]]
         for _base in ("incumbent", "rerouteA", "reorderB"):
             self.assertIn(_base, _names, "base ladder candidates always run")
