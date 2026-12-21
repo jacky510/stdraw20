@@ -44,6 +44,7 @@ on the 2px grid; no timestamps, no absolute paths.
 """
 import hashlib
 import json
+import math
 from collections import defaultdict
 from itertools import combinations
 
@@ -433,3 +434,205 @@ class _SubPl(PlanarLayout):
         self.real_adj = adj
         self.card_w = dict(base.card_w)
         self._g = None
+
+
+def run_fary(graph, widths, card_h, cfg,
+             max_delete=PLANAR_MAX_DELETE,
+             cap_sets=PLANAR_MAX_DELETION_SETS,
+             relax_protected=False, outer_pad=120.0,
+             box_clear=1.0, iters=300):
+    """Tutte/Fary barycentric straight-line placer - the owner's hand
+    method as a construction mode (registry #9 follow-up).
+
+    The owner's drag layouts (i05/i11/i01 graded BEST by replay) are
+    straight-line planar drawings: faces sized to the cards, every exit
+    a clean straight line, alignment applied only after the crossings
+    are gone.  Tutte 1963: pin the outer face's vertices on a convex
+    polygon, converge every interior vertex to its neighbors' barycenter
+    - the drawing is straight-line crossing-free BY CONSTRUCTION for
+    3-connected planar embeddings.  The face-expansion lever is the
+    outer polygon's size + the card-box clearance scale.
+
+    Shares run_planarized's deletion-set machinery (non-planar cores
+    delete <= PLANAR_MAX_DELETE protected-excluded edges first) and
+    bridge pruning; reinsertion crossings score the variants.  Returns
+    the portfolio-shape candidate list; raises PlanarProbeUnavailable
+    for topological non-triggers.  Deterministic: sorted structures,
+    fixed iteration count, no RNG.
+
+    KNOWN LIMITS (honest): Tutte's guarantee needs 3-connectivity -
+    folding degeneracies on sparser embeddings are caught by the
+    box-clearance scale loop failing (no candidates emitted) and by the
+    delivered probes downstream; the owner's alignment pass (Part C) is
+    NOT modeled here - the canvases are organic, form gates may fail.
+    """
+    edges = sorted(tuple(sorted((e.a, e.b))) for e in graph.edges)
+    nodes, core_edges = _core(edges)
+    if not core_edges:
+        raise PlanarProbeUnavailable("no core edges")
+    core_planar = _is_planar(nodes, core_edges)
+
+    protected = loop_tagged_edge_set(graph)
+    if core_planar:
+        sets = [()]
+        capped = False
+    else:
+        sets, capped = planar_deletion_sets(core_edges, protected,
+                                            max_delete, cap_sets)
+        if not sets and relax_protected and protected:
+            sets, capped = planar_deletion_sets(core_edges, frozenset(),
+                                                max_delete, cap_sets)
+        if not sets:
+            raise PlanarProbeUnavailable(
+                "no deletion set of size <= %d restores planarity"
+                % max_delete)
+
+    min_gap = getattr(cfg, "min_gap", 16)
+    lc = LayoutConfig(card_h=int(card_h),
+                      pitch=int((card_h + min_gap) * 1.5),
+                      card_gap=int(min_gap * 1.5),
+                      gap_col=int(min_gap * 1.5))
+    pl = PlanarLayout(graph, lc, card_widths=dict(widths))
+
+    emitted = []
+    for di, deleted in enumerate(sets):
+        deleted_set = set(deleted)
+        kept = [e for e in core_edges if e not in deleted_set]
+        kc, pruned_edges, _pruned_nodes = prune_bridges(kept)
+        reinsert = sorted(set(deleted) | {tuple(sorted(e))
+                                          for e in pruned_edges})
+        sub = _SubPl(pl, kc)
+        try:
+            rot_real = sub.build_rotation()
+        except (NotPlanarError, AssertionError) as e:
+            raise PlanarProbeUnavailable(
+                "embedding failed for deletion set %d: %s: %s"
+                % (di, type(e).__name__, e)) from e
+        rot = {v: list(nbrs) for v, nbrs in rot_real.items()}
+
+        faces = _faces_of(rot)
+        if not faces:
+            continue
+        outer = max(faces, key=len)
+        outer_set = list(dict.fromkeys(outer))
+        n_out = len(outer_set)
+        if n_out < 3:
+            continue
+        interior = [v for v in sorted(sub.nodes)
+                    if v not in outer_set and v in rot]
+
+        # pin the outer face on a padded convex rectangle, in face order
+        W = 800.0 + outer_pad
+        H = 560.0 + outer_pad
+        poly = {}
+        per = max(1, (n_out + 3) // 4)
+        for i, v in enumerate(outer_set):
+            k = i // per
+            t = (i % per) / max(1, per)
+            if k == 0:
+                poly[v] = (outer_pad / 2 + t * W, outer_pad / 2)
+            elif k == 1:
+                poly[v] = (W + outer_pad / 2, outer_pad / 2 + t * H)
+            elif k == 2:
+                poly[v] = (W + outer_pad / 2 - t * W, H + outer_pad / 2)
+            else:
+                poly[v] = (outer_pad / 2, H + outer_pad / 2 - t * H)
+        px = {v: poly[v][0] for v in outer_set}
+        py = {v: poly[v][1] for v in outer_set}
+        init_cx = sum(px.values()) / n_out
+        init_cy = sum(py.values()) / n_out
+        for i, v in enumerate(sorted(interior)):
+            ang = 2 * 3.141592653589793 * i / max(1, len(interior))
+            px[v] = init_cx + 60.0 * math.cos(ang)
+            py[v] = init_cy + 60.0 * math.sin(ang)
+
+        nbrs = {v: [w for w in rot.get(v, []) if w in px] for v in px}
+        for _ in range(iters):
+            nx = dict(px)
+            ny = dict(py)
+            for v in interior:
+                ns = nbrs[v]
+                if ns:
+                    nx[v] = sum(px[w] for w in ns) / len(ns)
+                    ny[v] = sum(py[w] for w in ns) / len(ns)
+            px, py = nx, ny
+
+        # card-box clearance: scale about the centroid until every box
+        # pair clears (card sizes injected by the caller - the
+        # construction caliber = evaluation caliber)
+        def boxes_clear(s):
+            bx = {v: init_cx + (px[v] - init_cx) * s for v in px}
+            by = {v: init_cy + (py[v] - init_cy) * s for v in py}
+            vs = sorted(px)
+            for i in range(len(vs)):
+                for j in range(i + 1, len(vs)):
+                    a, b = vs[i], vs[j]
+                    wa = widths.get(a, 96) / 2 + box_clear * min_gap
+                    wb = widths.get(b, 96) / 2 + box_clear * min_gap
+                    if abs(bx[a] - bx[b]) < wa + wb and \
+                            abs(by[a] - by[b]) < card_h + min_gap:
+                        return False
+            return True
+        s = 1.0
+        for _ in range(60):
+            if boxes_clear(s):
+                break
+            s *= 1.15
+        if not boxes_clear(s):
+            continue
+        bx = {v: init_cx + (px[v] - init_cx) * s for v in px}
+        by = {v: init_cy + (py[v] - init_cy) * s for v in py}
+        pos = {v: (int(round(bx[v])), int(round(by[v]))) for v in bx}
+        # prune_bridges may have dropped degree<2 nodes - park them on a
+        # strip above the drawing (stage3's deg0 caliber), so the
+        # emitted candidate covers the FULL node set
+        _missing = [v for v in sub.nodes if v not in pos]
+        if _missing:
+            _top = min(by.values()) - card_h - min_gap
+            _cur = 40.0
+            for v in _missing:
+                pos[v] = (int(round(_cur)), int(round(_top)))
+                _cur += widths.get(v, 96) + min_gap
+            for v in _missing:
+                by[v] = pos[v][1]
+                bx[v] = pos[v][0]
+
+        hits = reinsertion_crossings(pos, kc + reinsert, reinsert)
+        a_key, j = variant_keys(hits, protected)
+        rows_y = defaultdict(list)
+        for v, (x, yv) in pos.items():
+            rows_y[yv].append(v)
+        row_list = [sorted(rows_y[yy], key=lambda v: pos[v][0])
+                    for yy in sorted(rows_y)]
+        meta = {
+            "source": "fary",
+            "engine": "fary-barycentric",
+            "variant": "fary",
+            "deleted_edges": [list(e) for e in deleted],
+            "pruned_bridges": [list(e) for e in sorted(
+                {tuple(sorted(e)) for e in pruned_edges})],
+            "deletion_set_index": di,
+            "reinsert_crossings": a_key[0],
+            "j_cross": j,
+            "core_planar": core_planar,
+            "box_scale": round(s, 3),
+            "outer_face_len": n_out,
+            "deletion_sets_capped": capped,
+            "embedding_artifact": {
+                "generator_id": "fary-barycentric:v1",
+                "rotation_system": {v: list(rot_real[v])
+                                    for v in sorted(rot_real)},
+                "face_structure": [list(f) for f in faces],
+                "outer_face": list(outer),
+                "skeleton_edges": sorted(sorted(e) for e in kc),
+                "inserted_edges": sorted(sorted(e) for e in reinsert),
+                "embedding_hash": _embedding_hash(rot_real, kc, reinsert),
+            },
+        }
+        emitted.append({
+            "pos": {v: pos[v][0] for v in pos},
+            "y": {v: pos[v][1] for v in pos},
+            "rows": row_list,
+            "meta": meta,
+        })
+    return emitted
