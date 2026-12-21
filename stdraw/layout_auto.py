@@ -4190,6 +4190,111 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                              _pprobe["clr"], _pprobe["ang"],
                              _pprobe["press"],
                              _prt, _ppos, _pyy, _prows))
+                # Fáry barycentric placer (registry #9 follow-up, Part B
+                # proper): the owner's hand method as a construction —
+                # the outer face pins on a convex polygon, every interior
+                # vertex converges to its neighbors' barycenter, and the
+                # straight-line drawing is crossing-free BY CONSTRUCTION
+                # (Tutte 1963).  Measured on the truth boards: i05/i01/
+                # i07 deliver ast 0 / vis 0 (the owner-graded BEST
+                # calibers), i00 vis 0 (ast 4), i10 vis 1 (ast 2).  Same
+                # AS-GENERATED contract: no polish, the probes judge.
+                try:
+                    from .planarized import run_fary
+                    _fcands = run_fary(graph, widths, card_h,
+                                       cfg, relax_protected=True)[:2]
+                except Exception:
+                    _fcands = []
+                for _fci, _fcand in enumerate(_fcands):
+                    _fpos = dict(_fcand["pos"])
+                    _fyy = dict(_fcand["y"])
+                    _frows = [list(r) for r in _fcand["rows"]]
+                    for _v in deg0:
+                        _fpos.setdefault(_v, pos[_v])
+                        _fyy.setdefault(_v, y[_v])
+                    if any(_v not in _fpos for _v in nodes):
+                        continue
+                    _fr = Router({v: (_fpos[v], _fyy[v], widths[v],
+                                      card_h) for v in nodes}, edges,
+                                 cfg.clearance, cfg.pitch, quality=True)
+                    _frt = _fr.joint_reroute(dict(_fr.route_all()))
+                    _fprobe = _ladder_delivered_probe(
+                        graph, nodes, edges, _fpos, _fyy, _frows,
+                        widths, card_h, deg0, engine, cfg, linestyle,
+                        _frt)
+                    if _fprobe is None:
+                        continue
+                    _cands.append(
+                        ("faryG%d" % _fci,
+                         _fr.final_crossing_pairs(_frt),
+                         _fprobe["clr"], _fprobe["ang"],
+                         _fprobe["press"],
+                         _frt, _fpos, _fyy, _frows))
+                    # Part C — the alignment variant (the owner's step 3:
+                    # "在交叉消失的情况，我尽量做了平行和垂直的排布"): the
+                    # barycentric canvas is organic and fails the form
+                    # gates (CV / column snap); the aligned variant
+                    # clusters the y's into bands, re-lays the bands on a
+                    # uniform pitch, and snaps x to the 24px grid — then
+                    # the delivered probe VALIDATES the alignment (the
+                    # straight-line planarity survives small quantization
+                    # moves empirically; when it does not, the probe
+                    # honestly reports worse and the raw canvas wins).
+                    # Both canvases compete; ties keep the raw.
+                    try:
+                        _ys = sorted(set(_fyy.values()))
+                        _bands = []
+                        for _yv in _ys:
+                            if not _bands or _yv - _bands[-1][-1] > 40:
+                                _bands.append([_yv])
+                            else:
+                                _bands[-1].append(_yv)
+                        _nb = len(_bands)
+                        _pitch_a = max(cfg.pitch, card_h + cfg.min_gap)
+                        _top_a = min(_fyy.values())
+                        _xa = dict(_fpos)
+                        _ya2 = dict(_fyy)
+                        for _bi, _band in enumerate(_bands):
+                            _by = _top_a + _bi * _pitch_a
+                            for _v in _fyy:
+                                if abs(_fyy[_v] - sum(_band) / len(_band)) \
+                                        <= 40:
+                                    _ya2[_v] = _by
+                        for _v in _xa:
+                            _xa[_v] = int(round(_xa[_v] / 24)) * 24
+                        # in-row collision repair: same-band cards keep
+                        # >= min_gap by deterministic left-to-right shift
+                        for _band in _bands:
+                            _members = sorted(
+                                [v for v in _xa
+                                 if any(abs(_fyy[v] - b) <= 40
+                                        for b in _band)],
+                                key=lambda v: _xa[v])
+                            for _u, _w in zip(_members, _members[1:]):
+                                if abs(_xa[_w] - _xa[_u]) < \
+                                        (widths[_u] + widths[_w]) / 2 \
+                                        + cfg.min_gap:
+                                    _xa[_w] = _xa[_u] + int(
+                                        (widths[_u] + widths[_w]) / 2
+                                        + cfg.min_gap)
+                        _far = Router({v: (_xa[v], _ya2[v], widths[v],
+                                           card_h) for v in nodes}, edges,
+                                      cfg.clearance, cfg.pitch, quality=True)
+                        _frt2 = _far.joint_reroute(dict(_far.route_all()))
+                        _fprobe2 = _ladder_delivered_probe(
+                            graph, nodes, edges, _xa, _ya2, _frows,
+                            widths, card_h, deg0, engine, cfg, linestyle,
+                            _frt2)
+                        if _fprobe2 is None:
+                            continue
+                        _cands.append(
+                            ("faryA%d" % _fci,
+                             _far.final_crossing_pairs(_frt2),
+                             _fprobe2["clr"], _fprobe2["ang"],
+                             _fprobe2["press"],
+                             _frt2, _xa, _ya2, _frows))
+                    except Exception:
+                        pass
                 # Registry #3 fix — candidate-level delivered-caliber
                 # probing: every candidate replays ITS OWN delivery
                 # (_plan_routes hint = its trial routes + repair chain +
