@@ -398,3 +398,38 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   ≈ +60s/阶梯板（i00 175s / i05 172s / bullwhip 180s）。
 - **下卡**：i05 构造期锚位协调（vis 0 画布的 ast 4→0 = n≤10 墙第二张
   BEST 候选）；随后 11-20 阶梯扩展（决赛圈探针守卫，climate 差 1 交叉）。
+
+## 登记 #10 · faryG 质心嵌入语料大捷 + Part C 对齐变体首切（2026-12-22 凌晨，b8b7caf+87dd8f1）
+
+- **批准来源**：owner 12-21 18:04「继续」+ 20:22「继续人机交互」（四板拖
+  拽批量供真值）+ 00:02 夜班授权。全量 pytest 406 过/1 跳（scalability
+  solo PASS）+ v21 套 16/16（i00 断言更新到登记态）。
+- **变更内容**：①`run_fary`——Tutte/Fáry 质心嵌入构造模式（外界面钉凸
+  多边形、内部顶点收敛邻居质心，直线无交叉由构造保证；Tutte 1963；复用
+  删除集/桥剪枝/重插评分机器，剪枝节点停靠条补全）；接入阶梯为 faryG
+  候选（AS GENERATED 同契约）。②Part C 对齐变体首切（faryA）——行带聚
+  类+均匀 pitch+24px 列吸附+行内冲突修复，探针裁决，raw/aligned 双候选
+  竞争。③i00 断言更新（best-observed 0 = 登记态 #8/#9）。
+- **两腿口径**：43 图 × 2 腿，HEAD 87dd8f1，**逐图六件套 sha256 双腿全同
+  （DETERMINISM OK）**。产物 = `w0/dbg4/v21-s1/sweep43-post87dd8f1/`。
+  基线 = sweep43-postde34fa6（隔离 #10 两卡）。
+- **汇总（语料大捷）**：漂移 14 板，**零回退**：**i01/i05/i07 cross→0、
+  i12 cross 3→0（全消）、i16 3→1、i06 2→1**（coincidence 门同修）；其余
+  板台账形状漂移。grade 面仍 20 best——fary 画布全部卡在同一道形态门
+  **cv_le_035**（NN 距离均匀性；i01/i07 另有 pitch_uniform/column_snap24，
+  对齐变体可修但 i01 的对齐破坏了 2 个锚位 ast 2→raw 胜）。
+- **诚实登记**：①**fary 质心嵌入三板 floor 全清**（i05/i01/i07 交付
+  vis 0/cross 0/ast 0/coincide 0/press 0——阶梯 winner=faryG0，全面胜过
+  行词汇候选族）+ i00 vis 0（ast 4 待解）+ i10 vis 1/ast 2（近真值）；
+  owner 手法（平面嵌入+质心）正式成为引擎最优画布来源。②**Part C 首切
+  的对齐变体在 i05 赢比较器**（O_form 改善、vis 0/ast 0 保持——raw 落
+  台账兜底）；i01 的对齐破锚（ast 2）、i07 打平（index 保 raw）——对齐
+  的保锚性质未解。③**cv 诊断（精确）**：spacing_cv=每卡最近邻距离 CV
+  （二维欧氏）——fary 画布全错位（无可聚类重合），NN 方差来自有机排布
+  本身；行均匀+列吸附不够，**NN 均匀化才是正体**（owner 手眼的等间距
+  再平衡）。④i11 fary 无候选（箱体清距 60 轮放大未收敛——嵌入过密，
+  待诊断）。⑤成本：+fary 生成器+探针+对齐探针 ≈ +90s/阶梯板（i05
+  360s / i01 699s / bullwhip 430s）。
+- **下卡（夜班#2 主杠杆）**：Part C 正体=列对齐网格（列聚类→等距重排+
+  均匀 pitch+带内行距≥pitch→NN 均匀→cv 过）——四板 0 交叉画布
+  （i01/i05/i07/i12）的 BEST 转化依赖此卡。
