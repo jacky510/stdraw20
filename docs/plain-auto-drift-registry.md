@@ -372,3 +372,29 @@ antibiotic best。后续 plain-auto 演化以此链比对。
 - **下卡**：Part B 构造期面扩展（按 owner 手法，验收线=i00 planarF
   ast 2→0）+ Part C 对齐后处理；11-20 阶梯扩展（决赛圈探针守卫）随
   行指派族一并排期。
+
+## 登记 #9 · 两档构造尺度：面扩展规则落构造口径（2026-12-21 午，de34fa6）
+
+- **批准来源**：#8 的 Part B 转向（构造期面扩展，owner 手法入构造）+
+  12-20 夜班授权延续。全量 pytest 406 过/1 跳（scalability 按协议单跑
+  PASS，306s）。
+- **变更内容**：①`run_planarized` 增 `lc_scale` 参数（膨胀 pitch/
+  card_gap/gap_col——**构造自适应**，打包按更大间距重新构造，非尺度不变
+  后处理）；②阶梯 planarF 按两档构造尺度枚举（紧排 1.0 + 面扩展 1.5，
+  各取第一候选，AS GENERATED 契约不变）。验收线（i00 planarF ast 2→0）
+  于 1.5 达成。
+- **两腿口径**：43 图 × 2 腿，HEAD de34fa6，**逐图六件套 sha256 双腿全同
+  （DETERMINISM OK）**。产物 = `w0/dbg4/v21-s1/sweep43-postde34fa6/`。
+  基线 = sweep43-post854fa36（隔离本卡）。
+- **汇总**：漂移 14 板——**仅 i00 真实几何漂移**（geometry_report+demo，
+  **cross 3→2、vis 3**：winner=planarF1.5（ast 0/vis 3）胜 barycenterX
+  的 vis 4——i00 自 #5 以来首次推进）；其余 13 张阶梯板为台账形状漂移
+  （两新候选条目），cross 全持平；grade 面不变（20 best）。
+- **诚实登记**：①**i05 露出零交叉画布**：planarF1.5 交付 vis 0（！）
+  但 ast 4（2 条边端点未锚）、planarF1.0 trial 理论 0——best 门只剩
+  锚位一道墙，下一卡靶=构造期锚位协调（生成器建面时给卡邻域留锚位
+  空间）或交互件二次拖拽取真值。②bullwhip-10 BEST 保持（reorderB@0；
+  planarF1.5 ast 8 输 F 门）。③成本：+1 生成器+探针每 scale
+  ≈ +60s/阶梯板（i00 175s / i05 172s / bullwhip 180s）。
+- **下卡**：i05 构造期锚位协调（vis 0 画布的 ast 4→0 = n≤10 墙第二张
+  BEST 候选）；随后 11-20 阶梯扩展（决赛圈探针守卫，climate 差 1 交叉）。
