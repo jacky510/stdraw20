@@ -4313,6 +4313,56 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                     except Exception:
                         pass
 
+                # Registry #3 fix — candidate-level delivered-caliber
+                # probing: every candidate replays ITS OWN delivery
+                # (_plan_routes hint = its trial routes + repair chain +
+                # hotspot + table veto) and the certificate recounts
+                # vis/anchors on the assembled canvas.  Evidence model: F
+                # flags = delivered
+                # press / clearance / smoothness / anchors_standard (the
+                # candidate-level snap trial enters F — registry #2 honest
+                # item ①), Q1 = delivered visual crossings (fan pairs
+                # included — the registry's vis caliber), Q2 stays the
+                # trial O_form bucket, T unchanged.  Full ties keep the
+                # incumbent byte-for-byte (index tie-break).  Probe
+                # machinery failure falls back to trial evidence with an
+                # honest ledger annotation.
+                _ledger = []
+                _scores = []
+                for _ci, (_cn, _cp, _cc, _ca, _cps, _crt, _cpx, _cpy,
+                          _crow) in enumerate(_cands):
+                    _cnp = ({v: (pos[v], y[v], widths[v], card_h)
+                             for v in nodes} if _cpx is None else
+                            {v: (_cpx[v], _cpy[v], widths[v], card_h)
+                             for v in nodes})
+                    _cs = _fl_score(_cp, _cc, _ca, _cps, _cnp, _crt)
+                    _ppos, _py, _prows = ((pos, y, rows) if _cpx is None
+                                          else (_cpx, _cpy, _crow))
+                    _pr = _ladder_delivered_probe(
+                        graph, nodes, edges, _ppos, _py, _prows, widths,
+                        card_h, deg0, engine, cfg, linestyle, _crt)
+                    if _pr is not None:
+                        _cvf = 1 if (_pr["cv"] is None
+                                     or _pr["cv"] > 0.35) else 0
+                        _sc = (1 if _pr["press"] else 0,
+                               1 if _pr["clr"] else 0,
+                               1 if _pr["ang"] else 0,
+                               1 if _pr["ast"] else 0,
+                               _pr["vis"],
+                               _cvf,
+                               _pr["press"], _pr["clr"], _pr["ang"],
+                               _pr["ast"], _cs[7], _cs[8])
+                    else:
+                        _sc = (1 if _cps else 0, 1 if _cc else 0,
+                               1 if _ca else 0, 0, _cp, 1,
+                               _cps, _cc, _ca, 0, _cs[7], _cs[8])
+                    _scores.append(_sc)
+                    _ledger.append({"name": _cn,
+                                    "trial_pairs": _cp,
+                                    "delivered": _pr,
+                                    "probe_ok": _pr is not None,
+                                    "o_form_total": _cs[8],
+                                    "score": _sc})
                 # Last-mile cv polish (faryR, the owner's step 3
                 # refinement): among the fary-family candidates
                 # whose delivered canvas is already floor-clean
@@ -4323,9 +4373,18 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                 # -- the planar structure is never traded).
                 # Deterministic: cards in id order, 8 moves each,
                 # 2 sweeps, box-clearance hard-checked.  The
-                # polished canvas competes through its own
-                # delivered probe; if the judge breaks, the polish
-                # honestly aborts.
+                # polished canvas enters the ledger directly and
+                # competes through its own delivered probe; if the
+                # judge breaks, the polish honestly aborts.
+                # Registry #12 fix: this block ran BEFORE the
+                # delivered-caliber ledger build and read _ledger
+                # pre-assignment -- the NameError was swallowed by
+                # the blanket except, so faryR never produced a
+                # candidate on any board (43-board ledger count 0).
+                # It now runs after _ledger/_scores are built and
+                # appends its candidate to all three parallel
+                # arrays (_cands/_scores/_ledger) before winner
+                # selection.
                 try:
                     _cand_floor = [(i, e) for i, e in enumerate(_ledger)
                                    if e.get("delivered")
@@ -4431,64 +4490,45 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                                         _frprobe["vis"] == 0 and \
                                         _frprobe["ast"] == 0 and \
                                         _frprobe["press"] == 0:
+                                    _fcnp = {v: (_xc[v], _yc[v],
+                                                 widths[v], card_h)
+                                             for v in nodes}
+                                    _fcp = _frp.final_crossing_pairs(_frpt)
+                                    _fcs = _fl_score(
+                                        _fcp, _frprobe["clr"],
+                                        _frprobe["ang"],
+                                        _frprobe["press"], _fcnp,
+                                        _frpt)
+                                    _fcvf = 1 if (_frprobe["cv"] is None
+                                                  or _frprobe["cv"]
+                                                  > 0.35) else 0
+                                    _fsc = (1 if _frprobe["press"]
+                                            else 0,
+                                            1 if _frprobe["clr"] else 0,
+                                            1 if _frprobe["ang"] else 0,
+                                            1 if _frprobe["ast"] else 0,
+                                            _frprobe["vis"], _fcvf,
+                                            _frprobe["press"],
+                                            _frprobe["clr"],
+                                            _frprobe["ang"],
+                                            _frprobe["ast"],
+                                            _fcs[7], _fcs[8])
                                     _cands.append(
-                                        ("faryR",
-                                         _frp.final_crossing_pairs(_frpt),
+                                        ("faryR", _fcp,
                                          _frprobe["clr"], _frprobe["ang"],
                                          _frprobe["press"],
                                          _frpt, _xc, _yc, _brow))
+                                    _scores.append(_fsc)
+                                    _ledger.append({"name": "faryR",
+                                                    "trial_pairs": _fcp,
+                                                    "delivered": _frprobe,
+                                                    "probe_ok": True,
+                                                    "o_form_total":
+                                                    _fcs[8],
+                                                    "score": _fsc})
                 except Exception:
                     pass
-                # Registry #3 fix — candidate-level delivered-caliber
-                # probing: every candidate replays ITS OWN delivery
-                # (_plan_routes hint = its trial routes + repair chain +
-                # hotspot + table veto) and the certificate recounts
-                # vis/anchors on the assembled canvas.  Evidence model: F
-                # flags = delivered
-                # press / clearance / smoothness / anchors_standard (the
-                # candidate-level snap trial enters F — registry #2 honest
-                # item ①), Q1 = delivered visual crossings (fan pairs
-                # included — the registry's vis caliber), Q2 stays the
-                # trial O_form bucket, T unchanged.  Full ties keep the
-                # incumbent byte-for-byte (index tie-break).  Probe
-                # machinery failure falls back to trial evidence with an
-                # honest ledger annotation.
-                _ledger = []
-                _scores = []
-                for _ci, (_cn, _cp, _cc, _ca, _cps, _crt, _cpx, _cpy,
-                          _crow) in enumerate(_cands):
-                    _cnp = ({v: (pos[v], y[v], widths[v], card_h)
-                             for v in nodes} if _cpx is None else
-                            {v: (_cpx[v], _cpy[v], widths[v], card_h)
-                             for v in nodes})
-                    _cs = _fl_score(_cp, _cc, _ca, _cps, _cnp, _crt)
-                    _ppos, _py, _prows = ((pos, y, rows) if _cpx is None
-                                          else (_cpx, _cpy, _crow))
-                    _pr = _ladder_delivered_probe(
-                        graph, nodes, edges, _ppos, _py, _prows, widths,
-                        card_h, deg0, engine, cfg, linestyle, _crt)
-                    if _pr is not None:
-                        _cvf = 1 if (_pr["cv"] is None
-                                     or _pr["cv"] > 0.35) else 0
-                        _sc = (1 if _pr["press"] else 0,
-                               1 if _pr["clr"] else 0,
-                               1 if _pr["ang"] else 0,
-                               1 if _pr["ast"] else 0,
-                               _pr["vis"],
-                               _cvf,
-                               _pr["press"], _pr["clr"], _pr["ang"],
-                               _pr["ast"], _cs[7], _cs[8])
-                    else:
-                        _sc = (1 if _cps else 0, 1 if _cc else 0,
-                               1 if _ca else 0, 0, _cp, 1,
-                               _cps, _cc, _ca, 0, _cs[7], _cs[8])
-                    _scores.append(_sc)
-                    _ledger.append({"name": _cn,
-                                    "trial_pairs": _cp,
-                                    "delivered": _pr,
-                                    "probe_ok": _pr is not None,
-                                    "o_form_total": _cs[8],
-                                    "score": _sc})
+
                 _win = min(range(len(_scores)),
                            key=lambda _k: (_scores[_k], _k))
                 mode_rules.append({
