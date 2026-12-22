@@ -3212,6 +3212,22 @@ def _column_fourlayer(graph, col_plan, classic_plan, nodes, widths, card_h,
     return adopted
 
 
+
+
+def _nn_cv(pos, y, nodes):
+    """Per-card nearest-neighbor distance CV (the metrics.spacing_cv
+    caliber: center-to-center euclidean, 2D) - the cheap cv gauge for
+    the last-mile polish."""
+    nn = []
+    for a in nodes:
+        ds = [math.hypot(pos[a] - pos[b], y[a] - y[b])
+              for b in nodes if b != a]
+        nn.append(min(ds))
+    mean = sum(nn) / len(nn) if nn else 0.0
+    return (math.sqrt(sum((d - mean) ** 2 for d in nn) / len(nn)) / mean
+            ) if nn and mean else 0.0
+
+
 def _ladder_delivered_probe(graph, nodes, edges, pos, y, rows, widths,
                             card_h, deg0, engine, cfg: AutoConfig,
                             linestyle, hint_routes):
@@ -3291,6 +3307,7 @@ def _ladder_delivered_probe(graph, nodes, edges, pos, y, rows, widths,
                 "clr": 0 if _cert["gates"].get("edge_box_clear_ge_16")
                 else 1,
                 "ast": _m["anchor_standard_violations"],
+                "cv": _m["spacing_cv"],
                 "vis": _m["visual_crossings"],
                 "fan": _m["fan_visual_crossings"]}
     except Exception:
@@ -4295,6 +4312,133 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                              _frt2, _xa, _ya2, _frows))
                     except Exception:
                         pass
+
+                # Last-mile cv polish (faryR, the owner's step 3
+                # refinement): among the fary-family candidates
+                # whose delivered canvas is already floor-clean
+                # (vis 0 / ast 0 / press 0), take the one with the
+                # LOWEST NN-distance CV and search bounded card
+                # moves that reduce the CV while the ROUTER judge
+                # holds (route_all crossings 0 + snap failures 0
+                # -- the planar structure is never traded).
+                # Deterministic: cards in id order, 8 moves each,
+                # 2 sweeps, box-clearance hard-checked.  The
+                # polished canvas competes through its own
+                # delivered probe; if the judge breaks, the polish
+                # honestly aborts.
+                try:
+                    _cand_floor = [(i, e) for i, e in enumerate(_ledger)
+                                   if e.get("delivered")
+                                   and e["delivered"]["vis"] == 0
+                                   and e["delivered"]["ast"] == 0
+                                   and e["delivered"]["press"] == 0
+                                   and e["name"].startswith(("fary", "planar"))]
+                    if _cand_floor:
+                        _ci_best = min(
+                            _cand_floor,
+                            key=lambda ie: _nn_cv(
+                                _cands[ie[0]][6], _cands[ie[0]][7], nodes))
+                        _bi = _ci_best[0]
+                        _bn, _bp, _bc, _ba, _bps, _brt, _bpx, _bpy, _brow = \
+                            _cands[_bi]
+                        _xc = dict(_bpx)
+                        _yc = dict(_bpy)
+                        _cv_cur = _nn_cv(_xc, _yc, nodes)
+                        _rj = Router({v: (_xc[v], _yc[v], widths[v], card_h)
+                                      for v in nodes}, edges, cfg.clearance,
+                                     cfg.pitch, quality=True)
+                        _rtj = _rj.joint_reroute(dict(_rj.route_all()))
+                        _base_cross = _rj.final_crossing_pairs(_rtj)
+                        _snapr = _rj.anchor_snap(
+                            {i2: _clone_route(x2)
+                             for i2, x2 in _rtj.items()}) or {}
+                        _base_snap = len(_snapr.get("failures") or [])
+                        if True:
+                                for _sweep in range(2):
+                                    _improved = False
+                                    for _v in sorted(_xc):
+                                        if _improved:
+                                            break
+                                        for _mv in ((-8, 0), (8, 0),
+                                                    (0, -8), (0, 8),
+                                                    (-16, 0), (16, 0),
+                                                    (0, -16), (0, 16),
+                                                    (-24, 0), (24, 0),
+                                                    (0, -24), (0, 24),
+                                                    (-48, 0), (48, 0),
+                                                    (-24, -24), (24, 24),
+                                                    (-16, -16), (16, 16)):
+                                            _nx = dict(_xc)
+                                            _ny = dict(_yc)
+                                            _nx[_v] = _xc[_v] + _mv[0]
+                                            _ny[_v] = _yc[_v] + _mv[1]
+                                            _cvn = _nn_cv(_nx, _ny, nodes)
+                                            if _cvn >= _cv_cur - 0.005:
+                                                continue
+                                            _clash = False
+                                            for a2 in nodes:
+                                                for b2 in nodes:
+                                                    if a2 >= b2:
+                                                        continue
+                                                    if (abs(_nx[a2] - _nx[b2])
+                                                            < (widths[a2]
+                                                               + widths[b2])
+                                                            / 2
+                                                            + cfg.min_gap
+                                                                      and
+                                                            (abs(_ny[a2]
+                                                                 - _ny[b2])
+                                                             < card_h
+                                                             + cfg.min_gap)):
+                                                        _clash = True
+                                                        break
+                                                if _clash:
+                                                    break
+                                            if _clash:
+                                                continue
+                                            _rj2 = Router(
+                                                {v2: (_nx[v2], _ny[v2],
+                                                      widths[v2], card_h)
+                                                 for v2 in nodes}, edges,
+                                                cfg.clearance, cfg.pitch,
+                                                quality=True)
+                                            _rtj2 = _rj2.joint_reroute(
+                                                dict(_rj2.route_all()))
+                                            if _rj2.final_crossing_pairs(
+                                                    _rtj2) > _base_cross:
+                                                continue
+                                            _sn2 = _rj2.anchor_snap(
+                                                {i2: _clone_route(x2)
+                                                 for i2, x2
+                                                 in _rtj2.items()}) or {}
+                                            if len(_sn2.get("failures") or []):
+                                                continue
+                                            _xc, _yc = _nx, _ny
+                                            _cv_cur = _cvn
+                                            _improved = True
+                                            break
+                                _frp = Router(
+                                    {v: (_xc[v], _yc[v], widths[v], card_h)
+                                     for v in nodes}, edges, cfg.clearance,
+                                    cfg.pitch, quality=True)
+                                _frpt = _frp.joint_reroute(
+                                    dict(_frp.route_all()))
+                                _frprobe = _ladder_delivered_probe(
+                                    graph, nodes, edges, _xc, _yc, _brow,
+                                    widths, card_h, deg0, engine, cfg,
+                                    linestyle, _frpt)
+                                if _frprobe is not None and \
+                                        _frprobe["vis"] == 0 and \
+                                        _frprobe["ast"] == 0 and \
+                                        _frprobe["press"] == 0:
+                                    _cands.append(
+                                        ("faryR",
+                                         _frp.final_crossing_pairs(_frpt),
+                                         _frprobe["clr"], _frprobe["ang"],
+                                         _frprobe["press"],
+                                         _frpt, _xc, _yc, _brow))
+                except Exception:
+                    pass
                 # Registry #3 fix — candidate-level delivered-caliber
                 # probing: every candidate replays ITS OWN delivery
                 # (_plan_routes hint = its trial routes + repair chain +
@@ -4324,16 +4468,19 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                         graph, nodes, edges, _ppos, _py, _prows, widths,
                         card_h, deg0, engine, cfg, linestyle, _crt)
                     if _pr is not None:
+                        _cvf = 1 if (_pr["cv"] is None
+                                     or _pr["cv"] > 0.35) else 0
                         _sc = (1 if _pr["press"] else 0,
                                1 if _pr["clr"] else 0,
                                1 if _pr["ang"] else 0,
                                1 if _pr["ast"] else 0,
                                _pr["vis"],
+                               _cvf,
                                _pr["press"], _pr["clr"], _pr["ang"],
                                _pr["ast"], _cs[7], _cs[8])
                     else:
                         _sc = (1 if _cps else 0, 1 if _cc else 0,
-                               1 if _ca else 0, 0, _cp,
+                               1 if _ca else 0, 0, _cp, 1,
                                _cps, _cc, _ca, 0, _cs[7], _cs[8])
                     _scores.append(_sc)
                     _ledger.append({"name": _cn,
@@ -4349,7 +4496,7 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                     "triggered": _win != 0,
                     "reason": ("winner=%s at %d delivered vis; " %
                                (_ledger[_win]["name"],
-                                _scores[_win][4])) +
+                                _scores[_win][5])) +
                               " ".join("%s:pairs=%d,vis=%s,ast=%s,O=%.1f" %
                                        (e["name"], e["trial_pairs"],
                                         (e["delivered"] or {}).get("vis")
