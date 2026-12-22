@@ -484,3 +484,20 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   null = fixture DSL 解析既有失败（`price -> - demand` 行 dsl.py:119
   拒收，非回归，null=null 不影响 determinism）。④grade face 20→21
   复核：baseline leg1 best=20 → 本轮 leg1/leg2 双腿 best=21，一致。
+- **12-22 深夜二次勘误（下卡①诊断实锤，22:07 owner 授权夜班推进）**：
+  ①**faryR 从未运行**：faryR 段（layout_auto.py:4330）读 `_ledger`，
+  而 `_ledger` 全文件唯一赋值点在 4456（faryR 段之后）——`_detect_mode`
+  单次顺序流中 NameError 被 4440 `except Exception: pass` 吞掉，每板
+  必现；43 板 `v21.selection.ledger` 中 faryR 计数 = 0。上文补注①
+  「cv 元组对 layered 候选选择的改判」中「layered 内部候选」表述作废
+  （certificate placement = 管线阶段名，非 ledger 候选名——候选名真
+  身在 `v21.selection.winner/ledger`）。②**i07 转 best 真因 = faryA0
+  自身 cv 0.271 过门**（cv 感知比较器战果）——本条目「faryR 抛光 cv
+  落 0.35 门内」为误归因，faryR 战果实为 0。③**交叉 UP 3 板根因分
+  流**（`v21.selection.winner` 两轮对比）：i01 faryG0(x0)→planarF1.0
+  (x1)、i06 faryA0(x1)→barycenterC(x2) = **cv 元组跨族改判**；i05
+  faryA0(x0)→faryA0(x1) = **同名候选几何漂移**（run_fary (b) 原版 vs
+  恢复版实现差）——两类混合；上文补注①「几何漂移不适用」对 i05 不
+  成立，予以更正。④修复卡 A 已启动：faryR 段移至 `_ledger` 构建后、
+  产出候选直接进 ledger 竞争（faryR 激活；i12 = cv 0.423 最近转化
+  板，faryR 压 cv 进 0.35 门则转 best 可期）。
