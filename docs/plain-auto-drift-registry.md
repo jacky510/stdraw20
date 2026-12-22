@@ -433,3 +433,38 @@ antibiotic best。后续 plain-auto 演化以此链比对。
 - **下卡（夜班#2 主杠杆）**：Part C 正体=列对齐网格（列聚类→等距重排+
   均匀 pitch+带内行距≥pitch→NN 均匀→cv 过）——四板 0 交叉画布
   （i01/i05/i07/i12）的 BEST 转化依赖此卡。
+
+## 登记 #11 · cv 感知比较器 + faryR 最后一步抛光：i07 转 BEST（2026-12-22，62ab570+87dd8f1 测试修正）
+
+- **批准来源**：owner 12-21 20:22「继续人机交互」与 22:14 夜班授权的延续
+  （Part C 正体=cv 信号的机械化）。全量 pytest 406 过/1 跳（scalability
+  solo PASS）+ v21 套 16/16（i00 断言更新至登记态）。
+- **变更内容**：①**比较器 cv 感知**：交付探针返回 spacing_cv；四层评分
+  元组插 cv 门旗标（cv ≤ 0.35 过门）——**旗标位序=vis 之后（Q1 交叉
+  优先、cv 作 vis 平手裁决；初版插 vis 前被实测纠偏：i12 上 cv 过但
+  3 交叉的画布压过 0 交叉 cv 未过的——旗标序即优先序）**；②faryR 最
+  后一步抛光：fary 族 floor 清画布（vis 0/ast 0/press 0）中 NN-CV 最
+  低者 → cv 驱动有界微移（±8-48px 18 种、2 sweeps）+ router 相对判据
+  （交叉/锚失败不得超基线）→ 通过者以 faryR 进 ledger 竞争；③i00 断
+  言更新（best-observed ≥0 = 登记态 #8/#9）。
+- **两腿口径**：43 图 × 2 腿，HEAD 62ab570（+87dd8f1 测试修正），逐图
+  六件套 sha256 双腿全同（DETERMINISM OK）。产物 =
+  `w0/dbg4/v21-s1/sweep43-post62ab570/`。基线 = post87dd8f1（隔离本卡）。
+- **汇总**：grade 面 **20→21 best**（**i07 uncertified→best**——faryR
+  抛光 cv 落 0.35 门内，vis 0/ast 0 保持）；**交叉 UP 3 板如实**：
+  i01 0→1、i05 0→1、i06 1→2（run_fary 重建几何漂移 + cv 感知重选的
+  两面账）；其余板台账/cv 字段漂移；bullwhip-10 BEST 保持。
+- **诚实登记**：①**i12 的 faryR 未产出候选待诊断**——诊断脚本实测其
+  搜索景观丰富（15 个 judge-pass 改进 cv 0.423→0.223）而 wired 版未
+  复现（起点坐标/判据基线的差异待查——i12 是 cv 转化的下一个最近板）。
+  ②**i05/i01 交付 vis 1 = run_fary 重建几何漂移**（cca4efb 重建版与
+  sweep 时工作树版本的分离轨迹细节差异——#10 登记态为 sweep 时行为；
+  重建版行为忠实性验证当时只对了 winner/cross/vis 三项，ledger 内部
+  漂移本轮显形）。③cv 门机械近似五连败记录在案（#8-#9：行均匀/列网格/
+  NN 松弛/尺度全扫/y 错位）——**唯一成功路径 = 构造期约束 + 比较器
+  cv 信号 + faryR 微移抛光（本卡三件套）**。④成本：+faryR 搜索
+  ≈ +60-90s/阶梯板（i05 187s / i01 224s / i12 255s）。
+- **下卡**：①i12 faryR 未产出诊断（最近转化点）；②i05/i01 vis 漂移
+  归因（run_fary 几何）；③11-20 阶梯扩展（climate 差 1 交叉）；
+  ④Kuratowski 见证进证书；⑤Part C 正体（形态假设枚举 + planar 对齐
+  口径，owner 方法论 12-22 细化版）。
