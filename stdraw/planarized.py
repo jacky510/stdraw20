@@ -1080,6 +1080,47 @@ def run_fary_grid(graph, widths, card_h, cfg,
         pos = {v: (solver.Value(xvar[v]), solver.Value(yvar[v]))
                for v in all_nodes}
 
+        # local refinement (deterministic): the L1-nearest grid
+        # assignment can hold straight-line crossings (the quantization
+        # moves cards across the embedding's face structure); the cheap
+        # judge (reinsertion_crossings on the point positions -- pure
+        # geometry, no routing) drives a bounded card-to-adjacent-cell
+        # climb; box-clearance is a hard constraint at every step.
+        def _grid_crossings(pp):
+            return len(reinsertion_crossings(pp, kc + reinsert, reinsert))
+
+        def _boxes_clear_pp(pp):
+            vs2 = sorted(pp)
+            for i2 in range(len(vs2)):
+                for j2 in range(i2 + 1, len(vs2)):
+                    a2, b2 = vs2[i2], vs2[j2]
+                    wa2 = widths.get(a2, 96) / 2 + min_gap
+                    wb2 = widths.get(b2, 96) / 2 + min_gap
+                    if abs(pp[a2][0] - pp[b2][0]) < wa2 + wb2 and                             abs(pp[a2][1] - pp[b2][1]) < card_h + min_gap:
+                        return False
+            return True
+
+        _cur = {v: (int(pos[v][0]), int(pos[v][1])) for v in pos}
+        _cur_x = _grid_crossings(_cur)
+        for _sweep in range(3):
+            improved = False
+            for v in sorted(_cur):
+                cx, cy = _cur[v]
+                for dxx, dyy in ((-_sp, 0), (_sp, 0), (0, -cfg.pitch),
+                                 (0, cfg.pitch)):
+                    _cand = dict(_cur)
+                    _cand[v] = (cx + dxx, cy + dyy)
+                    if not _boxes_clear_pp(_cand):
+                        continue
+                    _cc = _grid_crossings(_cand)
+                    if _cc < _cur_x:
+                        _cur = _cand
+                        _cur_x = _cc
+                        improved = True
+            if not improved:
+                break
+        pos = _cur
+
         hits = reinsertion_crossings(pos, kc + reinsert, reinsert)
         a_key, j = variant_keys(hits, protected)
         rows_y = defaultdict(list)
