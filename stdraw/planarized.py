@@ -557,13 +557,18 @@ def run_fary(graph, widths, card_h, cfg,
                     ny[v] = sum(py[w] for w in ns) / len(ns)
             px, py = nx, ny
 
-        # card-box clearance: scale about the centroid until every box
-        # pair clears (card sizes injected by the caller - the
-        # construction caliber = evaluation caliber)
-        def boxes_clear(s):
-            bx = {v: init_cx + (px[v] - init_cx) * s for v in px}
-            by = {v: init_cy + (py[v] - init_cy) * s for v in py}
-            vs = sorted(px)
+        # card-box clearance, two stages (the owner's face-expansion at
+        # the construction caliber):
+        #   stage 1 - LOCAL pairwise separation: push apart only the box
+        #     pairs that overlap, along their connecting vector, by the
+        #     overlap amount (bounded sweeps) — a targeted fix that keeps
+        #     the drawing card-sized (the global-dilation alternative
+        #     blew the canvas up 6x, registry #8 diagnosis);
+        #   stage 2 - if local separation cannot converge (the embedding
+        #     itself is too tight), fall back to the global scale loop
+        #     (the old behavior, honestly kept).
+        def boxes_clear_of(bx, by):
+            vs = sorted(bx)
             for i in range(len(vs)):
                 for j in range(i + 1, len(vs)):
                     a, b = vs[i], vs[j]
@@ -573,15 +578,53 @@ def run_fary(graph, widths, card_h, cfg,
                             abs(by[a] - by[b]) < card_h + min_gap:
                         return False
             return True
+
+        def local_separate(bx, by, sweeps=40):
+            for _ in range(sweeps):
+                vs = sorted(bx)
+                moved = False
+                for i in range(len(vs)):
+                    for j in range(i + 1, len(vs)):
+                        a, b = vs[i], vs[j]
+                        wa = widths.get(a, 96) / 2 + box_clear * min_gap
+                        wb = widths.get(b, 96) / 2 + box_clear * min_gap
+                        dx = bx[b] - bx[a]
+                        dy = by[b] - by[a]
+                        if abs(dx) < wa + wb and abs(dy) < card_h + min_gap:
+                            dist = math.hypot(dx, dy) or 1.0
+                            need = ((wa + wb) / max(abs(dx) / dist, 1e-9),
+                                    (card_h + min_gap) / max(abs(dy) / dist,
+                                                             1e-9))
+                            push = (max(need) - dist) / 2 + 2.0
+                            ux, uy = dx / dist, dy / dist
+                            bx[a] -= ux * push
+                            by[a] -= uy * push
+                            bx[b] += ux * push
+                            by[b] += uy * push
+                            moved = True
+                if not moved:
+                    return True
+            return False
+
+        _bx0 = {v: px[v] for v in px}
+        _by0 = {v: py[v] for v in py}
+        _sep_ok = local_separate(_bx0, _by0)
         s = 1.0
-        for _ in range(60):
-            if boxes_clear(s):
-                break
-            s *= 1.15
-        if not boxes_clear(s):
-            continue
-        bx = {v: init_cx + (px[v] - init_cx) * s for v in px}
-        by = {v: init_cy + (py[v] - init_cy) * s for v in py}
+        if _sep_ok:
+            bx, by = _bx0, _by0
+        else:
+            for _ in range(60):
+                if boxes_clear_of({v: init_cx + (px[v] - init_cx) * s
+                                   for v in px},
+                                  {v: init_cy + (py[v] - init_cy) * s
+                                   for v in py}):
+                    break
+                s *= 1.15
+            _bxg = {v: init_cx + (px[v] - init_cx) * s for v in px}
+            _byg = {v: init_cy + (py[v] - init_cy) * s for v in py}
+            if not boxes_clear_of(_bxg, _byg):
+                continue
+            bx, by = _bxg, _byg
         pos = {v: (int(round(bx[v])), int(round(by[v]))) for v in bx}
         # prune_bridges may have dropped degree<2 nodes - park them on a
         # strip above the drawing (stage3's deg0 caliber), so the
@@ -620,6 +663,447 @@ def run_fary(graph, widths, card_h, cfg,
             "deletion_sets_capped": capped,
             "embedding_artifact": {
                 "generator_id": "fary-barycentric:v1",
+                "rotation_system": {v: list(rot_real[v])
+                                    for v in sorted(rot_real)},
+                "face_structure": [list(f) for f in faces],
+                "outer_face": list(outer),
+                "skeleton_edges": sorted(sorted(e) for e in kc),
+                "inserted_edges": sorted(sorted(e) for e in reinsert),
+                "embedding_hash": _embedding_hash(rot_real, kc, reinsert),
+            },
+        }
+        emitted.append({
+            "pos": {v: pos[v][0] for v in pos},
+            "y": {v: pos[v][1] for v in pos},
+            "rows": row_list,
+            "meta": meta,
+        })
+    return emitted
+
+
+def run_fary_sat(graph, widths, card_h, cfg,
+                 max_delete=PLANAR_MAX_DELETE,
+                 cap_sets=PLANAR_MAX_DELETION_SETS,
+                 relax_protected=False, outer_pad=140.0,
+                 box_clear=1.0, iters=300, time_limit=30):
+    """CP-SAT constrained barycentric placer — Part B'' (the card-aware
+    construction the point-vs-box mismatch diagnosis called for).
+
+    The Tutte barycentric solve guarantees straight-line crossing-free
+    drawings for POINTS; the cards are BOXES, and the naive box-clearance
+    scaling blows the canvas up (registry #8: the 5000px spread) while
+    post-hoc moves break either crossings or anchors (faryB/faryC
+    measured).  The right object: THE NEAREST CARD-REALIZABLE DRAWING TO
+    THE TUTTE SOLUTION — minimize the L1 position deviation from the
+    unconstrained barycentric solve subject to card-box non-overlap
+    (2D disjunctive constraints) and the outer-face pinning.  Small
+    deviations preserve the planar structure empirically; the delivered
+    probes validate (vis/ast recounted on the assembled canvas).
+
+    Shares run_planarized's deletion-set machinery; deterministic
+    (num_workers=1, no wall-clock in the objective; time_limit is a
+    safety stop, the best solution found so far is used).
+    """
+    edges = sorted(tuple(sorted((e.a, e.b))) for e in graph.edges)
+    nodes, core_edges = _core(edges)
+    if not core_edges:
+        raise PlanarProbeUnavailable("no core edges")
+    core_planar = _is_planar(nodes, core_edges)
+
+    protected = loop_tagged_edge_set(graph)
+    if core_planar:
+        sets = [()]
+        capped = False
+    else:
+        sets, capped = planar_deletion_sets(core_edges, protected,
+                                            max_delete, cap_sets)
+        if not sets and relax_protected and protected:
+            sets, capped = planar_deletion_sets(core_edges, frozenset(),
+                                                max_delete, cap_sets)
+        if not sets:
+            raise PlanarProbeUnavailable(
+                "no deletion set of size <= %d restores planarity"
+                % max_delete)
+
+    min_gap = getattr(cfg, "min_gap", 16)
+    lc = LayoutConfig(card_h=int(card_h),
+                      pitch=int((card_h + min_gap) * 1.5),
+                      card_gap=int(min_gap * 1.5),
+                      gap_col=int(min_gap * 1.5))
+    pl = PlanarLayout(graph, lc, card_widths=dict(widths))
+
+    from ortools.sat.python import cp_model
+
+    emitted = []
+    for di, deleted in enumerate(sets):
+        deleted_set = set(deleted)
+        kept = [e for e in core_edges if e not in deleted_set]
+        kc, pruned_edges, _pruned_nodes = prune_bridges(kept)
+        reinsert = sorted(set(deleted) | {tuple(sorted(e))
+                                          for e in pruned_edges})
+        sub = _SubPl(pl, kc)
+        try:
+            rot_real = sub.build_rotation()
+        except (NotPlanarError, AssertionError) as e:
+            raise PlanarProbeUnavailable(
+                "embedding failed for deletion set %d: %s: %s"
+                % (di, type(e).__name__, e)) from e
+        rot = {v: list(nbrs) for v, nbrs in rot_real.items()}
+
+        faces = _faces_of(rot)
+        if not faces:
+            continue
+        outer = max(faces, key=len)
+        outer_set = list(dict.fromkeys(outer))
+        n_out = len(outer_set)
+        if n_out < 3:
+            continue
+        interior = [v for v in sorted(sub.nodes)
+                    if v not in outer_set and v in rot]
+
+        # the unconstrained Tutte reference (Jacobi iterations)
+        W = 900.0 + outer_pad
+        H = 640.0 + outer_pad
+        poly = {}
+        per = max(1, (n_out + 3) // 4)
+        for i, v in enumerate(outer_set):
+            k = i // per
+            t = (i % per) / max(1, per)
+            if k == 0:
+                poly[v] = (outer_pad / 2 + t * W, outer_pad / 2)
+            elif k == 1:
+                poly[v] = (W + outer_pad / 2, outer_pad / 2 + t * H)
+            elif k == 2:
+                poly[v] = (W + outer_pad / 2 - t * W, H + outer_pad / 2)
+            else:
+                poly[v] = (outer_pad / 2, H + outer_pad / 2 - t * H)
+        px = {v: poly[v][0] for v in outer_set}
+        py = {v: poly[v][1] for v in outer_set}
+        init_cx = sum(px.values()) / n_out
+        init_cy = sum(py.values()) / n_out
+        for i, v in enumerate(sorted(interior)):
+            ang = 2 * 3.141592653589793 * i / max(1, len(interior))
+            px[v] = init_cx + 60.0 * math.cos(ang)
+            py[v] = init_cy + 60.0 * math.sin(ang)
+        nbrs = {v: [w for w in rot.get(v, []) if w in px] for v in px}
+        for _ in range(iters):
+            nx = dict(px)
+            ny = dict(py)
+            for v in interior:
+                ns = nbrs[v]
+                if ns:
+                    nx[v] = sum(px[w] for w in ns) / len(ns)
+                    ny[v] = sum(py[w] for w in ns) / len(ns)
+            px, py = nx, ny
+        # normalize: shift so the drawing sits in positive coordinates
+        _minx = min(px.values())
+        _miny = min(py.values())
+        px = {v: px[v] - _minx + outer_pad / 2 for v in px}
+        py = {v: py[v] - _miny + outer_pad / 2 for v in py}
+
+        # CP-SAT: nearest card-realizable drawing to the Tutte reference
+        m = cp_model.CpModel()
+        all_nodes = sorted(sub.nodes)
+        # prune_bridges-dropped nodes have no Tutte reference position -
+        # park them above the drawing (the L1 term keeps them there,
+        # non-overlap still applies)
+        _missing_ref = [v for v in all_nodes if v not in px]
+        for i, v in enumerate(_missing_ref):
+            px[v] = 60.0 + i * 160.0
+            py[v] = 24.0
+        xvar = {v: m.NewIntVar(0, 4000, "x_%s" % v) for v in all_nodes}
+        yvar = {v: m.NewIntVar(0, 3000, "y_%s" % v) for v in all_nodes}
+        dxvar = {v: m.NewIntVar(0, 4000, "dx_%s" % v) for v in all_nodes}
+        dyvar = {v: m.NewIntVar(0, 3000, "dy_%s" % v) for v in all_nodes}
+        for v in all_nodes:
+            m.Add(dxvar[v] >= xvar[v] - int(round(px[v])))
+            m.Add(dxvar[v] >= int(round(px[v])) - xvar[v])
+            m.Add(dyvar[v] >= yvar[v] - int(round(py[v])))
+            m.Add(dyvar[v] >= int(round(py[v])) - yvar[v])
+        # pin the outer face on the reference polygon (rounded)
+        for v in outer_set:
+            m.Add(xvar[v] == int(round(px[v])))
+            m.Add(yvar[v] == int(round(py[v])))
+        # card-box non-overlap: per pair, x-separated OR y-separated
+        vs = sorted(all_nodes)
+        for i in range(len(vs)):
+            for j in range(i + 1, len(vs)):
+                a, b = vs[i], vs[j]
+                wa = int(widths.get(a, 96) / 2 + box_clear * min_gap)
+                wb = int(widths.get(b, 96) / 2 + box_clear * min_gap)
+                hsep = wa + wb
+                vsep = int(card_h) + int(min_gap)
+                # non-overlap: exactly one of the four separation
+                # quadrants (a-left / b-left / a-above / b-above) — the
+                # crippled two-literal disjunction (a-left OR a-above)
+                # was measured infeasible on 5 pinned pairs (the b-left
+                # and b-above configurations were unrepresentable).
+                _q = [m.NewBoolVar("q%d_%s_%s" % (qi, a, b))
+                      for qi in range(4)]
+                m.Add(xvar[a] + hsep <= xvar[b]).OnlyEnforceIf(_q[0])
+                m.Add(xvar[b] + hsep <= xvar[a]).OnlyEnforceIf(_q[1])
+                m.Add(yvar[a] + vsep <= yvar[b]).OnlyEnforceIf(_q[2])
+                m.Add(yvar[b] + vsep <= yvar[a]).OnlyEnforceIf(_q[3])
+                m.AddExactlyOne(_q)
+        m.Minimize(sum(dxvar.values()) + sum(dyvar.values()))
+        solver = cp_model.CpSolver()
+        solver.parameters.num_workers = 1        # determinism iron rule
+        solver.parameters.max_time_in_seconds = float(time_limit)
+        st = solver.Solve(m)
+        if st not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+            continue
+        pos = {v: (solver.Value(xvar[v]), solver.Value(yvar[v]))
+               for v in all_nodes}
+
+        hits = reinsertion_crossings(pos, kc + reinsert, reinsert)
+        a_key, j = variant_keys(hits, protected)
+        rows_y = defaultdict(list)
+        for v, (x, yv) in pos.items():
+            rows_y[yv].append(v)
+        row_list = [sorted(rows_y[yy], key=lambda v: pos[v][0])
+                    for yy in sorted(rows_y)]
+        meta = {
+            "source": "fary-sat",
+            "engine": "fary-sat-barycentric",
+            "variant": "fary-sat",
+            "deleted_edges": [list(e) for e in deleted],
+            "pruned_bridges": [list(e) for e in sorted(
+                {tuple(sorted(e)) for e in pruned_edges})],
+            "deletion_set_index": di,
+            "reinsert_crossings": a_key[0],
+            "j_cross": j,
+            "core_planar": core_planar,
+            "solve_status": solver.StatusName(st),
+            "deletion_sets_capped": capped,
+            "embedding_artifact": {
+                "generator_id": "fary-sat-barycentric:v1",
+                "rotation_system": {v: list(rot_real[v])
+                                    for v in sorted(rot_real)},
+                "face_structure": [list(f) for f in faces],
+                "outer_face": list(outer),
+                "skeleton_edges": sorted(sorted(e) for e in kc),
+                "inserted_edges": sorted(sorted(e) for e in reinsert),
+                "embedding_hash": _embedding_hash(rot_real, kc, reinsert),
+            },
+        }
+        emitted.append({
+            "pos": {v: pos[v][0] for v in pos},
+            "y": {v: pos[v][1] for v in pos},
+            "rows": row_list,
+            "meta": meta,
+        })
+    return emitted
+
+
+def run_fary_grid(graph, widths, card_h, cfg,
+                  max_delete=PLANAR_MAX_DELETE,
+                  cap_sets=PLANAR_MAX_DELETION_SETS,
+                  relax_protected=False, outer_pad=140.0,
+                  iters=300, time_limit=30, k=5, spacing=None):
+    """Column-band quantized CP-SAT placer — Part C proper (the owner's
+    grid form, mechanized).
+
+    The five hand-truth boards share one geometry: a COLUMN x BAND grid
+    (columns ~100-160px apart, bands ~98-110px, per-card y stagger),
+    all-straight routing, cv 0.07-0.33.  This placer asks CP-SAT for THE
+    NEAREST SUCH GRID DRAWING TO THE TUTTE SOLUTION:
+
+      - k column slots (uniform spacing >= widest card + min_gap) and
+        uniform-pitch band slots;
+      - each node assigned to one (column, band) cell — the grid
+        structure makes card non-overlap HOLD BY CONSTRUCTION;
+      - the objective minimizes the L1 position deviation from the
+        unconstrained Tutte barycentric solve — the nearest grid drawing
+        to the crossing-free guarantee.
+
+    The straight-line planarity is NOT theorem-guaranteed under the
+    quantization (the delivered probes validate); determinism:
+    num_workers=1, fixed k/spacing, no RNG.
+    """
+    edges = sorted(tuple(sorted((e.a, e.b))) for e in graph.edges)
+    nodes, core_edges = _core(edges)
+    if not core_edges:
+        raise PlanarProbeUnavailable("no core edges")
+    core_planar = _is_planar(nodes, core_edges)
+
+    protected = loop_tagged_edge_set(graph)
+    if core_planar:
+        sets = [()]
+        capped = False
+    else:
+        sets, capped = planar_deletion_sets(core_edges, protected,
+                                            max_delete, cap_sets)
+        if not sets and relax_protected and protected:
+            sets, capped = planar_deletion_sets(core_edges, frozenset(),
+                                                max_delete, cap_sets)
+        if not sets:
+            raise PlanarProbeUnavailable(
+                "no deletion set of size <= %d restores planarity"
+                % max_delete)
+
+    min_gap = getattr(cfg, "min_gap", 16)
+    lc = LayoutConfig(card_h=int(card_h),
+                      pitch=int((card_h + min_gap) * 1.5),
+                      card_gap=int(min_gap * 1.5),
+                      gap_col=int(min_gap * 1.5))
+    pl = PlanarLayout(graph, lc, card_widths=dict(widths))
+
+    from ortools.sat.python import cp_model
+
+    emitted = []
+    for di, deleted in enumerate(sets):
+        deleted_set = set(deleted)
+        kept = [e for e in core_edges if e not in deleted_set]
+        kc, pruned_edges, _pruned_nodes = prune_bridges(kept)
+        reinsert = sorted(set(deleted) | {tuple(sorted(e))
+                                          for e in pruned_edges})
+        sub = _SubPl(pl, kc)
+        try:
+            rot_real = sub.build_rotation()
+        except (NotPlanarError, AssertionError) as e:
+            raise PlanarProbeUnavailable(
+                "embedding failed for deletion set %d: %s: %s"
+                % (di, type(e).__name__, e)) from e
+        rot = {v: list(nbrs) for v, nbrs in rot_real.items()}
+
+        faces = _faces_of(rot)
+        if not faces:
+            continue
+        outer = max(faces, key=len)
+        outer_set = list(dict.fromkeys(outer))
+        n_out = len(outer_set)
+        if n_out < 3:
+            continue
+        interior = [v for v in sorted(sub.nodes)
+                    if v not in outer_set and v in rot]
+
+        # the unconstrained Tutte reference (Jacobi iterations)
+        W = 900.0 + outer_pad
+        H = 640.0 + outer_pad
+        poly = {}
+        per = max(1, (n_out + 3) // 4)
+        for i, v in enumerate(outer_set):
+            kq = i // per
+            t = (i % per) / max(1, per)
+            if kq == 0:
+                poly[v] = (outer_pad / 2 + t * W, outer_pad / 2)
+            elif kq == 1:
+                poly[v] = (W + outer_pad / 2, outer_pad / 2 + t * H)
+            elif kq == 2:
+                poly[v] = (W + outer_pad / 2 - t * W, H + outer_pad / 2)
+            else:
+                poly[v] = (outer_pad / 2, H + outer_pad / 2 - t * H)
+        px = {v: poly[v][0] for v in outer_set}
+        py = {v: poly[v][1] for v in outer_set}
+        init_cx = sum(px.values()) / n_out
+        init_cy = sum(py.values()) / n_out
+        for i, v in enumerate(sorted(interior)):
+            ang = 2 * 3.141592653589793 * i / max(1, len(interior))
+            px[v] = init_cx + 60.0 * math.cos(ang)
+            py[v] = init_cy + 60.0 * math.sin(ang)
+        nbrs = {v: [w for w in rot.get(v, []) if w in px] for v in px}
+        for _ in range(iters):
+            nx = dict(px)
+            ny = dict(py)
+            for v in interior:
+                ns = nbrs[v]
+                if ns:
+                    nx[v] = sum(px[w] for w in ns) / len(ns)
+                    ny[v] = sum(py[w] for w in ns) / len(ns)
+            px, py = nx, ny
+        _minx = min(px.values())
+        _miny = min(py.values())
+        px = {v: px[v] - _minx + outer_pad / 2 for v in px}
+        py = {v: py[v] - _miny + outer_pad / 2 for v in py}
+        _missing_ref = [v for v in sorted(sub.nodes) if v not in px]
+        for i, v in enumerate(_missing_ref):
+            px[v] = 60.0 + i * 160.0
+            py[v] = 24.0
+
+        # CP-SAT: the nearest (k-column x uniform-pitch-band) grid
+        # drawing to the Tutte reference
+        m = cp_model.CpModel()
+        all_nodes = sorted(sub.nodes)
+        _maxw = max(int(widths.get(v, 96)) for v in all_nodes)
+        _sp = spacing if spacing else max(cfg.pitch,
+                                          _maxw + int(min_gap) * 2)
+        nband = max(2, (len(all_nodes) + k - 1) // max(1, k))
+        colv = [m.NewIntVar(60, 3400, "col_%d" % i) for i in range(k)]
+        for i in range(k - 1):
+            m.Add(colv[i + 1] >= colv[i] + _sp)
+        bandv = [m.NewIntVar(cfg.top, cfg.top + (nband - 1) * cfg.pitch,
+                             "band_%d" % i) for i in range(nband)]
+        for i in range(nband - 1):
+            m.Add(bandv[i + 1] >= bandv[i] + cfg.pitch)
+        xvar = {v: m.NewIntVar(0, 3400, "x_%s" % v) for v in all_nodes}
+        yvar = {v: m.NewIntVar(cfg.top, cfg.top + (nband - 1) * cfg.pitch,
+                               "y_%s" % v) for v in all_nodes}
+        dxvar = {v: m.NewIntVar(0, 4000, "dx_%s" % v) for v in all_nodes}
+        dyvar = {v: m.NewIntVar(0, 3000, "dy_%s" % v) for v in all_nodes}
+        assign = {}
+        for v in all_nodes:
+            lits = []
+            for si in range(k):
+                a = m.NewBoolVar("c%d_%s" % (si, v))
+                lits.append(a)
+                m.Add(xvar[v] == colv[si]).OnlyEnforceIf(a)
+            m.AddExactlyOne(lits)
+            blits = []
+            for bi in range(nband):
+                a = m.NewBoolVar("b%d_%s" % (bi, v))
+                blits.append(a)
+                m.Add(yvar[v] == bandv[bi]).OnlyEnforceIf(a)
+            m.AddExactlyOne(blits)
+            assign[v] = (lits, blits)
+            m.Add(dxvar[v] >= xvar[v] - int(round(px[v])))
+            m.Add(dxvar[v] >= int(round(px[v])) - xvar[v])
+            m.Add(dyvar[v] >= yvar[v] - int(round(py[v])))
+            m.Add(dyvar[v] >= int(round(py[v])) - yvar[v])
+        # same-cell forbiddance: two nodes in one column AND one band
+        for i in range(len(all_nodes)):
+            for j in range(i + 1, len(all_nodes)):
+                a, b = all_nodes[i], all_nodes[j]
+                for si in range(k):
+                    for bi in range(nband):
+                        m.AddBoolOr([
+                            assign[a][0][si].Not(),
+                            assign[a][1][bi].Not(),
+                            assign[b][0][si].Not(),
+                            assign[b][1][bi].Not()])
+        m.Minimize(sum(dxvar.values()) + sum(dyvar.values()))
+        solver = cp_model.CpSolver()
+        solver.parameters.num_workers = 1        # determinism iron rule
+        solver.parameters.max_time_in_seconds = float(time_limit)
+        st = solver.Solve(m)
+        if st not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+            continue
+        pos = {v: (solver.Value(xvar[v]), solver.Value(yvar[v]))
+               for v in all_nodes}
+
+        hits = reinsertion_crossings(pos, kc + reinsert, reinsert)
+        a_key, j = variant_keys(hits, protected)
+        rows_y = defaultdict(list)
+        for v, (x, yv) in pos.items():
+            rows_y[yv].append(v)
+        row_list = [sorted(rows_y[yy], key=lambda v: pos[v][0])
+                    for yy in sorted(rows_y)]
+        meta = {
+            "source": "fary-grid",
+            "engine": "fary-grid-barycentric",
+            "variant": "fary-grid",
+            "deleted_edges": [list(e) for e in deleted],
+            "pruned_bridges": [list(e) for e in sorted(
+                {tuple(sorted(e)) for e in pruned_edges})],
+            "deletion_set_index": di,
+            "reinsert_crossings": a_key[0],
+            "j_cross": j,
+            "core_planar": core_planar,
+            "grid_k": k,
+            "grid_spacing": _sp,
+            "solve_status": solver.StatusName(st),
+            "deletion_sets_capped": capped,
+            "embedding_artifact": {
+                "generator_id": "fary-grid-barycentric:v1",
                 "rotation_system": {v: list(rot_real[v])
                                     for v in sorted(rot_real)},
                 "face_structure": [list(f) for f in faces],
