@@ -592,11 +592,10 @@ def run_fary(graph, widths, card_h, cfg,
                         dy = by[b] - by[a]
                         if abs(dx) < wa + wb and abs(dy) < card_h + min_gap:
                             dist = math.hypot(dx, dy) or 1.0
-                            need = ((wa + wb) / max(abs(dx) / dist, 1e-9),
-                                    (card_h + min_gap) / max(abs(dy) / dist,
-                                                             1e-9))
-                            push = (max(need) - dist) / 2 + 2.0
                             ux, uy = dx / dist, dy / dist
+                            overlap = max((wa + wb) - abs(dx),
+                                          (card_h + min_gap) - abs(dy))
+                            push = overlap / 2 + 2.0
                             bx[a] -= ux * push
                             by[a] -= uy * push
                             bx[b] += ux * push
