@@ -533,3 +533,15 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   ≤0.35 转 best——最近转化板）；②11-20 阶梯扩展（climate 差 1 交
   叉）；③Kuratowski 见证进证书；④Part C 正体（形态假设枚举 +
   planar 对齐口径）；⑤cv 元组改判复盘沉淀（i01/i06 跨族改判口径）。
+- **12-23 补注（rc=1 定性闭环）**：i07/i12 rc 0→1 = **faryR 均匀化形
+  态触发既有检查 6a uniform row pitch + 9 placement regularity
+  （pitch uniform False）fail=2 → main 返回 1 的设计行为**（rc 语义
+  =有 fail 项，非崩溃；手动复现 exit=1 无 traceback，产物六件套完
+  整且与 sweep 腿字节一致）。本质 = **cv 均匀化（NN 距离）与行距整
+  齐（uniform pitch）两评级口径冲突的显形**——faryR 把 i07 画布压
+  至 1152×608（上轮 ×624，-16px 更紧凑、cv 0.243）的代价是 80px 行
+  距破坏。呼应 owner 12-22「评级或需 planar 对齐专用口径（ring 先
+  例）」预判：cv 均匀化形态（owner i12 手排样板 CV 0.069 同族）需
+  要专用评级口径，否则 best 板将因 regularity fail 永远挂 rc=1。
+  下卡⑥新增：**planar/cv 均匀化形态的专用评级口径**（与 ⑤Part C
+  正体同源）。
