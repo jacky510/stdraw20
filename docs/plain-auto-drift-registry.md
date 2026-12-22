@@ -501,3 +501,35 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   成立，予以更正。④修复卡 A 已启动：faryR 段移至 `_ledger` 构建后、
   产出候选直接进 ledger 竞争（faryR 激活；i12 = cv 0.423 最近转化
   板，faryR 压 cv 进 0.35 门则转 best 可期）。
+
+## 登记 #12 · faryR 激活：修 NameError 静默吞，i07/i12 双板转 faryR winner（2026-12-23 凌晨，20789f9）
+
+- **批准来源**：owner 12-22 22:07「开工吧。你全力推进，我睡觉了」
+  （卡 B 勘误 + 卡 A faryR 激活夜班授权）。
+- **根因回顾**：faryR 段原位于 `_ledger` 赋值之前，读未定义变量被
+  `except Exception: pass` 无声吞——43 板 ledger 中 faryR 计数 0
+  （#11 深夜二次勘误 21e726e 实锤）。修复 = 段移至 delivered-caliber
+  ledger 构建循环之后、`_win` 选择之前，候选以同款 probe 口径 append
+  进 `_cands/_scores/_ledger` 三平行数组参与竞争；router 相对判据不
+  变（交叉/锚不得恶化 + snap failures 0 + 箱体清距硬检）。
+- **验证**：pytest 407 passed / 1 skipped（51:39，含 faryR 抛光开
+  销）；43×2 双跑 DETERMINISM OK（43 板六件套 sha256 双腿字节全同）；
+  drift vs post62ab570 仅 2 板（i07/i12——恰为 faryR 激活板，其余
+  41 板字节不变 = floor 候选池空则 faryR 不激活，天然窄口径）。
+- **汇总**：**faryR 进 ledger 2 板、胜出 2 板**：i07 faryA0 cv 0.271
+  → faryR cv **0.243**（保持 best——cv 门内进一步均匀化）；i12
+  faryA0 cv 0.423 → faryR cv **0.395**（仍 uncertified——0.395 卡
+  0.35 门）。**grade face 21 best 持平；交叉 UP = 0；零回退**
+  （i01/i05/i06 交叉与 grade 全部持平）。
+- **诚实登记**：①**i12 未转 best**——wired faryR 的有界微移邻域
+  （±8-48px 18 种、2 sweeps、逐卡顺序）与诊断脚本自由搜索（15
+  judge-pass 至 0.223）的差距 = 搜索覆盖差非判据差，是下卡①的
+  直接目标；②i07/i12 rc 0→1（交付末尾 non-fatal，certificate 与
+  六件套完整产出、字节级确定性不受影响；random 板族既有 rc=1 形
+  态，本两板新入列的具体 raise 点待定性）；③引擎首次反哺链条补
+  全：i07 由「faryA0 直接过门」变为「faryR 抛光后过门」，owner 手
+  排 CV 方法论（NN 均匀化）在引擎侧机械化落地。
+- **下卡**：①i12 faryR 搜索覆盖扩展（更宽邻域/多起点，目标 cv
+  ≤0.35 转 best——最近转化板）；②11-20 阶梯扩展（climate 差 1 交
+  叉）；③Kuratowski 见证进证书；④Part C 正体（形态假设枚举 +
+  planar 对齐口径）；⑤cv 元组改判复盘沉淀（i01/i06 跨族改判口径）。
