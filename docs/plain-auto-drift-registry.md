@@ -468,3 +468,19 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   归因（run_fary 几何）；③11-20 阶梯扩展（climate 差 1 交叉）；
   ④Kuratowski 见证进证书；⑤Part C 正体（形态假设枚举 + planar 对齐
   口径，owner 方法论 12-22 细化版）。
+- **12-22 夜补注（承接会话实测复核，e99357c 后）**：①**归因修正**：
+  交叉 UP 3 板（i01/i05/i06）两轮 winner 实测同为 layered（两轮
+  certificate placement 字段一致）——fary 族两轮均未进交付，「run_fary
+  重建几何漂移」对这三板**不适用**，诚实登记②相应作废；主因 = cv 感
+  知评分元组改判 layered 内部候选选择（Q1 平手裁决位序变化）——下卡
+  ②改为「cv 元组对 layered 候选选择的改判复盘」。②**双跑口径补注**：
+  leg2 于 12-22 20:23 起中断（前会话关闭连带），承接会话 20:40 以
+  resume 脚本补跑缺失 19 板（21:38 完）；现 manifest-leg2.json（head
+  记 e99357c = 62ab570 + planarized.py overlap-deficit 推距补提交——
+  leg1 实跑所依赖的工作树变体按「登记态代码随 sweep 提交」铁律补登
+  记）为补跑产物，代码内容与 leg1 实跑一致；**DETERMINISM OK 以 21:38
+  最终态实测为准：43 板六件套 sha256 双腿字节全同**（本条目落册时点
+  leg2 未完，原声称以补跑实测背书）。③tragedycloud-10 两轮 rc=1 全
+  null = fixture DSL 解析既有失败（`price -> - demand` 行 dsl.py:119
+  拒收，非回归，null=null 不影响 determinism）。④grade face 20→21
+  复核：baseline leg1 best=20 → 本轮 leg1/leg2 双腿 best=21，一致。
