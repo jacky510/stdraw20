@@ -4371,11 +4371,14 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                 # moves that reduce the CV while the ROUTER judge
                 # holds (route_all crossings 0 + snap failures 0
                 # -- the planar structure is never traded).
-                # Deterministic: cards in id order, 8 moves each,
-                # 2 sweeps, box-clearance hard-checked.  The
-                # polished canvas enters the ledger directly and
-                # competes through its own delivered probe; if the
-                # judge breaks, the polish honestly aborts.
+                # Deterministic: multi-start over the top-3 floor
+                # candidates, full-card sweeps until no move improves
+                # (cap 6 sweeps), 30-move neighborhood (axial to
+                # +-96, diagonals to +-64), box-clearance
+                # hard-checked.  The polished canvas enters the
+                # ledger directly and competes through its own
+                # delivered probe; if the judge breaks, the polish
+                # honestly aborts.
                 # Registry #12 fix: this block ran BEFORE the
                 # delivered-caliber ledger build and read _ledger
                 # pre-assignment -- the NameError was swallowed by
@@ -4393,139 +4396,191 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                                    and e["delivered"]["press"] == 0
                                    and e["name"].startswith(("fary", "planar"))]
                     if _cand_floor:
-                        _ci_best = min(
-                            _cand_floor,
-                            key=lambda ie: _nn_cv(
-                                _cands[ie[0]][6], _cands[ie[0]][7], nodes))
-                        _bi = _ci_best[0]
-                        _bn, _bp, _bc, _ba, _bps, _brt, _bpx, _bpy, _brow = \
-                            _cands[_bi]
-                        _xc = dict(_bpx)
-                        _yc = dict(_bpy)
-                        _cv_cur = _nn_cv(_xc, _yc, nodes)
-                        _rj = Router({v: (_xc[v], _yc[v], widths[v], card_h)
-                                      for v in nodes}, edges, cfg.clearance,
-                                     cfg.pitch, quality=True)
-                        _rtj = _rj.joint_reroute(dict(_rj.route_all()))
-                        _base_cross = _rj.final_crossing_pairs(_rtj)
-                        _snapr = _rj.anchor_snap(
-                            {i2: _clone_route(x2)
-                             for i2, x2 in _rtj.items()}) or {}
-                        _base_snap = len(_snapr.get("failures") or [])
-                        if True:
-                                for _sweep in range(2):
-                                    _improved = False
-                                    for _v in sorted(_xc):
-                                        if _improved:
-                                            break
-                                        for _mv in ((-8, 0), (8, 0),
-                                                    (0, -8), (0, 8),
-                                                    (-16, 0), (16, 0),
-                                                    (0, -16), (0, 16),
-                                                    (-24, 0), (24, 0),
-                                                    (0, -24), (0, 24),
-                                                    (-48, 0), (48, 0),
-                                                    (-24, -24), (24, 24),
-                                                    (-16, -16), (16, 16)):
-                                            _nx = dict(_xc)
-                                            _ny = dict(_yc)
-                                            _nx[_v] = _xc[_v] + _mv[0]
-                                            _ny[_v] = _yc[_v] + _mv[1]
-                                            _cvn = _nn_cv(_nx, _ny, nodes)
-                                            if _cvn >= _cv_cur - 0.005:
-                                                continue
-                                            _clash = False
-                                            for a2 in nodes:
-                                                for b2 in nodes:
-                                                    if a2 >= b2:
-                                                        continue
-                                                    if (abs(_nx[a2] - _nx[b2])
-                                                            < (widths[a2]
-                                                               + widths[b2])
-                                                            / 2
-                                                            + cfg.min_gap
-                                                                      and
-                                                            (abs(_ny[a2]
-                                                                 - _ny[b2])
-                                                             < card_h
-                                                             + cfg.min_gap)):
-                                                        _clash = True
-                                                        break
-                                                if _clash:
+                        # Registry #13 (faryR search coverage): i12
+                        # stalled at delivered cv 0.395 because the
+                        # wired search allowed at most ONE move per
+                        # sweep (2 total) from a single start, while a
+                        # free search reaches ~0.22 -- a coverage gap,
+                        # not a judge gap.  Widen: multi-start over the
+                        # top-3 floor candidates (ledger-index
+                        # tie-break), full-card sweeps until no move
+                        # improves (cap 6), and a 30-move neighborhood
+                        # (axial to +-96, diagonals to +-64).  Still
+                        # fully deterministic and judge-guarded.
+                        _fr_best = None
+                        for _bi, _be in sorted(
+                                _cand_floor,
+                                key=lambda ie: (_nn_cv(
+                                    _cands[ie[0]][6], _cands[ie[0]][7],
+                                    nodes), ie[0]))[:3]:
+                            _bn, _bp, _bc, _ba, _bps, _brt, _bpx, \
+                                _bpy, _brow = _cands[_bi]
+                            _xc = dict(_bpx)
+                            _yc = dict(_bpy)
+                            _cv_cur = _nn_cv(_xc, _yc, nodes)
+                            _rj = Router(
+                                {v: (_xc[v], _yc[v], widths[v], card_h)
+                                 for v in nodes}, edges, cfg.clearance,
+                                cfg.pitch, quality=True)
+                            _rtj = _rj.joint_reroute(
+                                dict(_rj.route_all()))
+                            _base_cross = _rj.final_crossing_pairs(_rtj)
+                            _snapr = _rj.anchor_snap(
+                                {i2: _clone_route(x2)
+                                 for i2, x2 in _rtj.items()}) or {}
+                            _base_snap = len(_snapr.get("failures") or [])
+                            for _sweep in range(6):
+                                _improved = False
+                                for _v in sorted(_xc):
+                                    for _mv in ((-8, 0), (8, 0),
+                                                (0, -8), (0, 8),
+                                                (-16, 0), (16, 0),
+                                                (0, -16), (0, 16),
+                                                (-24, 0), (24, 0),
+                                                (0, -24), (0, 24),
+                                                (-48, 0), (48, 0),
+                                                (-64, 0), (64, 0),
+                                                (-96, 0), (96, 0),
+                                                (-24, -24), (24, 24),
+                                                (-16, -16), (16, 16),
+                                                (-8, -8), (8, 8),
+                                                (-32, -32), (32, 32),
+                                                (-48, -48), (48, 48),
+                                                (-64, -64), (64, 64)):
+                                        _nx = dict(_xc)
+                                        _ny = dict(_yc)
+                                        _nx[_v] = _xc[_v] + _mv[0]
+                                        _ny[_v] = _yc[_v] + _mv[1]
+                                        _cvn = _nn_cv(_nx, _ny, nodes)
+                                        if _cvn >= _cv_cur - 0.005:
+                                            continue
+                                        # 24px column snap hard gate
+                                        # (metrics.column_snap24_rate
+                                        # caliber: box left edge on the
+                                        # 24px grid; n<=10 best band
+                                        # needs >= 0.60).  i07 smoke:
+                                        # snap-free search hit cv 0.019
+                                        # but scattered the columns to
+                                        # < 0.60 and dropped the board
+                                        # out of best -- uniformity may
+                                        # not trade away the snap
+                                        # structure.
+                                        _sn = sum(
+                                            1 for a2 in nodes
+                                            if abs((_nx[a2]
+                                                    - widths[a2] / 2)
+                                                   % 24) < 1e-9)
+                                        if _sn / len(nodes) < 0.60:
+                                            continue
+                                        _clash = False
+                                        for a2 in nodes:
+                                            for b2 in nodes:
+                                                if a2 >= b2:
+                                                    continue
+                                                if (abs(_nx[a2] - _nx[b2])
+                                                        < (widths[a2]
+                                                           + widths[b2])
+                                                        / 2
+                                                        + cfg.min_gap
+                                                          and
+                                                        (abs(_ny[a2]
+                                                             - _ny[b2])
+                                                         < card_h
+                                                         + cfg.min_gap)):
+                                                    _clash = True
                                                     break
                                             if _clash:
-                                                continue
-                                            _rj2 = Router(
-                                                {v2: (_nx[v2], _ny[v2],
-                                                      widths[v2], card_h)
-                                                 for v2 in nodes}, edges,
-                                                cfg.clearance, cfg.pitch,
-                                                quality=True)
-                                            _rtj2 = _rj2.joint_reroute(
-                                                dict(_rj2.route_all()))
-                                            if _rj2.final_crossing_pairs(
-                                                    _rtj2) > _base_cross:
-                                                continue
-                                            _sn2 = _rj2.anchor_snap(
-                                                {i2: _clone_route(x2)
-                                                 for i2, x2
-                                                 in _rtj2.items()}) or {}
-                                            if len(_sn2.get("failures") or []):
-                                                continue
-                                            _xc, _yc = _nx, _ny
-                                            _cv_cur = _cvn
-                                            _improved = True
-                                            break
-                                _frp = Router(
-                                    {v: (_xc[v], _yc[v], widths[v], card_h)
-                                     for v in nodes}, edges, cfg.clearance,
-                                    cfg.pitch, quality=True)
-                                _frpt = _frp.joint_reroute(
-                                    dict(_frp.route_all()))
-                                _frprobe = _ladder_delivered_probe(
-                                    graph, nodes, edges, _xc, _yc, _brow,
-                                    widths, card_h, deg0, engine, cfg,
-                                    linestyle, _frpt)
-                                if _frprobe is not None and \
-                                        _frprobe["vis"] == 0 and \
-                                        _frprobe["ast"] == 0 and \
-                                        _frprobe["press"] == 0:
-                                    _fcnp = {v: (_xc[v], _yc[v],
-                                                 widths[v], card_h)
-                                             for v in nodes}
-                                    _fcp = _frp.final_crossing_pairs(_frpt)
-                                    _fcs = _fl_score(
-                                        _fcp, _frprobe["clr"],
+                                                break
+                                        if _clash:
+                                            continue
+                                        _rj2 = Router(
+                                            {v2: (_nx[v2], _ny[v2],
+                                                  widths[v2], card_h)
+                                             for v2 in nodes}, edges,
+                                            cfg.clearance, cfg.pitch,
+                                            quality=True)
+                                        _rtj2 = _rj2.joint_reroute(
+                                            dict(_rj2.route_all()))
+                                        if _rj2.final_crossing_pairs(
+                                                _rtj2) > _base_cross:
+                                            continue
+                                        _sn2 = _rj2.anchor_snap(
+                                            {i2: _clone_route(x2)
+                                             for i2, x2
+                                             in _rtj2.items()}) or {}
+                                        if len(_sn2.get("failures") or []):
+                                            continue
+                                        _xc, _yc = _nx, _ny
+                                        _cv_cur = _cvn
+                                        _improved = True
+                                        break
+                                if not _improved:
+                                    break
+                            if _fr_best is None or \
+                                    _cv_cur < _fr_best[0]:
+                                _fr_best = (_cv_cur, dict(_xc),
+                                            dict(_yc), _brow)
+                        _, _xc, _yc, _brow = _fr_best
+                        # Emission gate: only a snap-clean polish may
+                        # join the competition -- a faryR with cv below
+                        # the field but columns scattered under 0.60
+                        # could WIN the comparator and flip a best
+                        # board to uncertified (best band needs
+                        # column_snap24_ge_060).
+                        _fsn = sum(1 for _v2 in nodes
+                                   if abs((_xc[_v2] - widths[_v2] / 2)
+                                          % 24) < 1e-9)
+                        if _fsn / len(nodes) >= 0.60:
+                            _frp = Router(
+                                {v: (_xc[v], _yc[v], widths[v], card_h)
+                                 for v in nodes}, edges, cfg.clearance,
+                                cfg.pitch, quality=True)
+                            _frpt = _frp.joint_reroute(
+                                dict(_frp.route_all()))
+                            _frprobe = _ladder_delivered_probe(
+                                graph, nodes, edges, _xc, _yc, _brow,
+                                widths, card_h, deg0, engine, cfg,
+                                linestyle, _frpt)
+                            if _frprobe is not None and \
+                                    _frprobe["vis"] == 0 and \
+                                    _frprobe["ast"] == 0 and \
+                                    _frprobe["press"] == 0:
+                                _fcnp = {v: (_xc[v], _yc[v],
+                                             widths[v], card_h)
+                                         for v in nodes}
+                                _fcp = _frp.final_crossing_pairs(_frpt)
+                                _fcs = _fl_score(
+                                    _fcp, _frprobe["clr"],
+                                    _frprobe["ang"],
+                                    _frprobe["press"], _fcnp,
+                                    _frpt)
+                                _fcvf = 1 if (_frprobe["cv"] is None
+                                              or _frprobe["cv"]
+                                              > 0.35) else 0
+                                _fsc = (1 if _frprobe["press"]
+                                        else 0,
+                                        1 if _frprobe["clr"] else 0,
+                                        1 if _frprobe["ang"] else 0,
+                                        1 if _frprobe["ast"] else 0,
+                                        _frprobe["vis"], _fcvf,
+                                        _frprobe["press"],
+                                        _frprobe["clr"],
                                         _frprobe["ang"],
-                                        _frprobe["press"], _fcnp,
-                                        _frpt)
-                                    _fcvf = 1 if (_frprobe["cv"] is None
-                                                  or _frprobe["cv"]
-                                                  > 0.35) else 0
-                                    _fsc = (1 if _frprobe["press"]
-                                            else 0,
-                                            1 if _frprobe["clr"] else 0,
-                                            1 if _frprobe["ang"] else 0,
-                                            1 if _frprobe["ast"] else 0,
-                                            _frprobe["vis"], _fcvf,
-                                            _frprobe["press"],
-                                            _frprobe["clr"],
-                                            _frprobe["ang"],
-                                            _frprobe["ast"],
-                                            _fcs[7], _fcs[8])
-                                    _cands.append(
-                                        ("faryR", _fcp,
-                                         _frprobe["clr"], _frprobe["ang"],
-                                         _frprobe["press"],
-                                         _frpt, _xc, _yc, _brow))
-                                    _scores.append(_fsc)
-                                    _ledger.append({"name": "faryR",
-                                                    "trial_pairs": _fcp,
-                                                    "delivered": _frprobe,
-                                                    "probe_ok": True,
-                                                    "o_form_total":
-                                                    _fcs[8],
-                                                    "score": _fsc})
+                                        _frprobe["ast"],
+                                        _fcs[7], _fcs[8])
+                                _cands.append(
+                                    ("faryR", _fcp,
+                                     _frprobe["clr"], _frprobe["ang"],
+                                     _frprobe["press"],
+                                     _frpt, _xc, _yc, _brow))
+                                _scores.append(_fsc)
+                                _ledger.append({"name": "faryR",
+                                                "trial_pairs": _fcp,
+                                                "delivered": _frprobe,
+                                                "probe_ok": True,
+                                                "o_form_total":
+                                                _fcs[8],
+                                                "score": _fsc})
                 except Exception:
                     pass
 
