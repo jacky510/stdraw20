@@ -545,3 +545,57 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   要专用评级口径，否则 best 板将因 regularity fail 永远挂 rc=1。
   下卡⑥新增：**planar/cv 均匀化形态的专用评级口径**（与 ⑤Part C
   正体同源）。
+
+## 登记 #13 · faryR 搜索覆盖扩展：i12 转 BEST（cv 0.395→0.02），grade face 21→22（2026-12-25 凌晨，47f5481）
+
+- **承接**：#12 下卡①（i12 faryR 搜索覆盖扩展，目标 cv ≤0.35 转
+  best）。owner 12-24 22:51 开新会话指令「接 stdraw20-v21-s1-impl」。
+- **根因实锤（旧搜索为何弱）**：旧 faryR 微移每 sweep 接受 1 步即跳
+  出卡遍历（`if _improved: break` 位于卡循环头）——2 sweeps 全程最
+  多 2 步移动、单起点（floor 池 trial NN-CV 最低 1 个）、18 邻域
+  （±8-48 轴向 + ±16/24 对角）→ i12 从 faryA0 0.423 只挪到 0.395
+  （2 步各 ~0.014）。#12 已证自由搜索空间至 0.223——覆盖差非判据差。
+- **改动（47f5481，layout_auto.py faryR 段重构）**：多起点（floor
+  池按 trial NN-CV 升序 top-3，ledger 序 tie-break）逐一起点独立搜
+  索；全卡扫描不早停（每 sweep 遍历全部卡的移动，≤n 步/sweep）；
+  sweeps 2→6（无改善即收敛）；邻域 18→30（轴向 ±8/16/24/48/64/96 +
+  对角 ±8/16/24/32/48/64）；**24px 列吸附双保险门**（诚实登记②）。
+  接受判据不变：cv 步降 ≥0.005、箱体清距硬检、router 交叉不超起点
+  基线、snap failures 0；全程确定性（固定 move 序 × 卡 id 序，无
+  RNG），起点 cv 平手取最低 cv 后按 ledger 序。
+- **smoke 两轮（graph.json 入口单板，w0/dbg4/v21-s1/smoke-post13/）**：
+  第一轮（无 snap 门）i12 cv 0.395→**0.02** 转 best ✓；i07 cv
+  0.243→0.019 但 **column_snap24 拉散至 <0.60 崩 best 判据**（n≤10
+  档 grade_note=not best → uncertified）✗ —— 纯 cv 驱动宽搜索会以
+  列结构换均匀性。第二轮（snap 门落地）i12/i07 双板 cv **0.02**、
+  column_snap24=true、双 **best** ✓。
+- **验证（43×2 双跑 sweep43-post13，--baseline sweep43-postfaryr）**：
+  DETERMINISM OK 43 板字节全同；**drift 仅 2 板**（i07/i12，其余 41
+  板字节不变）；i07 best→best（cv 0.243→**0.02**，升质量保档）、
+  i12 **uncertified→best**（cv 0.395→**0.02**，双跨 0.35 门——较
+  #12 目标 ≤0.35 大幅超额，低于 owner 手排样板 0.069）；交叉 0→0；
+  **grade face 21→22**（best 22 / uncertified 20 / None 1
+  tragedycloud 既有 DSL 败）。
+- **诚实登记**：①**pytest 环境性失败定性**——全量 pytest（与双跑
+  并行）test_scalability FAIL wall-clock 374.8s > 300s；与双跑并行
+  的单跑同样 FAIL；双跑收口后 quiet 单跑 **PASS**、CLI quiet 实测
+  n20 单次布局 **250.5s ≤ 300s**。**归因闭环：n20 的 v21 certificate
+  无 selection 键（n20 不走质量阶梯，faryR 深搜索代码路径未激活）
+  ——374.8s 与本卡改动无关，纯 CPU 竞争**（跑批多进程管线吃满
+  24 核）。教训：**pytest（尤其 wall-clock 断言）与跑批必须错峰**。
+  quiet 实测 250.5s 较测试注释历史 quiet 值 122.5s 翻倍（预算内、
+  原因未查、Hermes kernel runner 0.4 核常驻背景），登记为观察项：
+  若未来 quiet 值逼近 300s 需重审 n20 预算。②**snap24 双保险门**：
+  逐步硬门（移动后 snap24<0.60 即拒绝该步）+ 产出终态门（faryR 候
+  选 snap24<0.60 不入 ledger——防低 cv 崩 snap 的 faryR 在比较器压
+  过他板 best）；口径=metrics.column_snap24_rate（盒左缘 x%24、EPS
+  1e-9，与评级同源）。③i07/i12 rc=1 维持（6a uniform pitch + 9
+  regularity fail=2 设计行为，#12 补注定性不重复）；planar/cv 均匀
+  化专用评级口径仍为下卡⑥。④n>10 深搜索成本预案（faryR 限 n≤10）
+  经 drift 面论证暂不需要：43 板语料 n>10 板在深搜索下字节未变
+  （floor 池空或产出未赢），未来 11-20 阶梯板若出现 floor 池非空 +
+  faryR 激活，需重审其 Router 试探成本（观察项，与观察项①同审）。
+- **下卡**（#12 队列演进）：②11-20 阶梯扩展（climate 差 1 交叉）；
+  ③Kuratowski 见证进证书；④Part C 正体；⑤cv 元组改判复盘沉淀
+  （i01/i06 跨族改判口径）；⑥planar/cv 均匀化专用评级口径（best
+  板 rc=1 挂账随 i12 入列增至 2 板，优先级上调）。
