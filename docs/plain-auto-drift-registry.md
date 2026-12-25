@@ -599,3 +599,53 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   ③Kuratowski 见证进证书；④Part C 正体；⑤cv 元组改判复盘沉淀
   （i01/i06 跨族改判口径）；⑥planar/cv 均匀化专用评级口径（best
   板 rc=1 挂账随 i12 入列增至 2 板，优先级上调）。
+
+## 登记 #14 · NN 均匀化形态专用评级口径：6a/9 形态分叉，best 板 rc 清零（2026-12-25 中午，3674955）
+
+- **承接**：#13 下卡⑥（planar/cv 均匀化专用评级口径）。owner
+  12-25 11:58「按你推荐做」（推荐序=⑥优先，rc=1 挂账 2 板）。
+- **问题定义**：cv 均匀化形态（owner NN 均匀化方法论的手排样板 /
+  引擎侧 faryR 产物）行距**刻意**不齐但 NN 距离均匀——被行距尺
+  （check 层 6a uniform row pitch + 9 simple-graph regularity =
+  pitch_ok AND snap≥0.6）永远挂 rc=1，而评级层 grade=best（metrics
+  best 判据不含 pitch_uniform）。i07/i12 双板 best 永挂 rc=1
+  （#12 定性、#13 挂账），语义倒挂：最好的板 rc 非 0。owner 12-22
+  「评级或需 planar 对齐专用口径（ring 先例）」预判兑现。
+- **口径设计（3674955，stdraw/check.py）**：**几何识别**（交付坐标、
+  metrics.spacing_cv 同源：全节点中心距 NN 距离 CV）且仅通用形态
+  分支（排除 ring/column/comb/bowtie/spine-wing/manual 各自专用口
+  径）；识别 = 行距不齐 AND NN-CV≤0.35（cv 门同源）。识别命中：
+  6a → **N/A pass**（ring/manual 先例格式），detail 注明 NN-CV 与
+  「row pitch non-uniform by design」；9 → **判 NN-CV 门 + snap24
+  ≥0.60**（列结构仍为 best 必要门，snap<0.6 照旧 fail）。**评级层
+  零改动**：gates.pitch_uniform 保持诚实（False 如实）、grade/gates
+  判据零变化——只收敛 rc 诊断面；乱板（NN-CV>0.35）与 snap<0.6 板
+  照旧 fail，口径不放松真乱。
+- **触发面实测（postfaryr 基线逐板扫描）**：新口径翻绿面 = 精确
+  i07/i12 两板（行距不齐+NN-CV≤0.35+snap≥0.6 三条件齐）；i00/i10/
+  i19（NN-CV 0.51/0.63/0.60 真乱）照旧 fail；i01（行距齐但 snap
+  <0.6）不触发；i04/i05/i09（crossings/6b fail）与本卡无关照旧。
+- **验证（43×2 双跑 sweep43-post14 --baseline sweep43-post13）**：
+  DETERMINISM OK 43 板字节全同；**drift 仅 2 板且仅 geometry_report.
+  json 一件**（i07/i12——certificate 六件套其余全不变=评级层零改
+  动承诺兑现）；grade best→best 持平、交叉 0→0；**i07/i12 fail
+  2→0、rc 1→0**（6a=uniform-spacing N/A NN-CV=0.020；9=snap
+  0.80/0.70）；**rc=1 面与基线逐板一致**（i00/i01/i04/i05/i09/
+  i10/i19/tragedycloud 照旧——各自 fail 项与 #13 相同）；grade
+  face **22 不变**；smoke 四板（i12/i07/i00/arms-race）全中
+  （smoke-post14/）。
+- **诚实登记**：①本口径是**诊断面口径修正非评级放宽**——best/
+  certified 判据一字未动；certificate 层 pitch_uniform gate 仍
+  False 如实记录行距形态；若未来需要「行距整齐」作为独立质量维度，
+  应走新 gate 而非复活旧尺。②识别阈值 0.35 与 cv 门同源（cv 门若
+  调整需联动复审本识别）。③n>10 通用板同享该识别（形态判据与 n
+  无关）；43 板 n>10 板无触发面（全部行距齐或非通用形态）。④
+  i05 的 6b fail（坐标奇数）是另一张既有账（与 #13 相同，未顺手
+  修——已知既有问题清单原则）。⑤pytest 全量按 #13 错峰铁律排在
+  双跑收口后执行：**407 passed / 1 skipped（quiet，53:52）**——
+  与 #12/#13 基线一致，check.py 口径改动零测试影响，test_scalability
+  绿（错峰生效）。
+- **下卡**（#14 演进队列）：②11-20 阶梯扩展（climate 差 1 交叉）；
+  ③Kuratowski 见证进证书；④Part C 正体；⑤cv 元组改判复盘沉淀
+  （i01/i06）。⑥**本卡收口**——rc=1 挂账板余 8 板全部为非均匀化
+  形态既有项（crossings/6b/真乱/snap<0.6/DSL 败），无形态口径债。
