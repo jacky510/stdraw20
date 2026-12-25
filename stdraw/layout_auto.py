@@ -3891,6 +3891,43 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                                          _pc2, _pmode))
                                 except Exception:
                                     continue
+                        # Fáry arm (registry #15): the owner's hand
+                        # method as a construction joins the same
+                        # delivered-caliber comparison.  Measured on
+                        # climate (n=18 dense, the band target): the
+                        # layered incumbent is CP-SAT-optimal at 3
+                        # visual crossings and the planarized arm
+                        # delivers 9 -- the Tutte barycentric canvas
+                        # probes at 4 router pairs (best cheap-signal
+                        # arm candidate on the board) and its AS
+                        # GENERATED delivery is the honest caliber
+                        # (M1-A.2: polish/anneal would erase the
+                        # embedding).  Same strict-improvement
+                        # adoption as every other finalist.
+                        try:
+                            from .planarized import run_fary
+                            _faryc = run_fary(graph, widths, card_h,
+                                              cfg, relax_protected=True)
+                        except Exception:
+                            _faryc = []
+                        for _fi, _fcand in enumerate(_faryc[:2]):
+                            _fc2 = dict(_fcand, name="fary:%d" % _fi)
+                            for _v in deg0:
+                                _fc2["pos"].setdefault(
+                                    _v, _layered_c["pos"][_v])
+                                _fc2["y"].setdefault(
+                                    _v, _layered_c["y"][_v])
+                            for _fmode in ("arc", "off"):
+                                try:
+                                    _fd, _ = _delivered_defects(
+                                        _fc2["pos"], _fc2["y"],
+                                        _fc2["rows"], _fmode,
+                                        _skip_placement_search=True)
+                                    _finalists.append(
+                                        (_fd, "fary%d-%s" % (_fi, _fmode),
+                                         _fc2, _fmode))
+                                except Exception:
+                                    continue
                 # adoption = the comparison's decision; ties keep
                 # layered-arc (byte-stable for currently-winning layered
                 # graphs).  layered-noarc is only reachable when it is
