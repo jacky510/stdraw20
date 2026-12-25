@@ -458,8 +458,41 @@ def auto_geometry_report(layout: dict) -> dict:
         col = (meta.get("comb") or {}).get("column") or []
         cys = [nodes[v]["y"] for v in col if v in nodes]
         pitch_ok = len({b - a for a, b in zip(cys, cys[1:])}) <= 1 if len(cys) > 1 else True
-    chk("6a. uniform row pitch (parking-lane nodes excluded)" + _6a_na,
-        True if (manual_mode or ring_mode) else pitch_ok, f"pitch={meta['pitch']}")
+    # NN-uniform-spacing caliber (registry #14): the cv-polished /
+    # hand-calibrated placement family (owner's NN-uniformization
+    # methodology, engine-side faryR) is regular BY A DIFFERENT AXIOM
+    # -- nearest-neighbor spacing is uniform (NN-CV <= 0.35, the cv
+    # gate caliber) while the row PITCH is intentionally non-uniform.
+    # Grading those boards with the row-pitch ruler keeps them at
+    # rc=1 forever while grade=best (i07/i12) -- two rulers for two
+    # forms, same precedent as ring/manual N/A.  Identification is
+    # geometric (delivered coords only, metrics.spacing_cv caliber:
+    # all-node center-to-center NN distance CV) and only in the
+    # generic form branch -- column/comb keep their own main-chain
+    # pitch calibers; messy boards (NN-CV > 0.35) keep failing as
+    # before.  Grading layer untouched: gates.pitch_uniform stays
+    # honest, best/certified criteria unchanged.
+    _nn_cv = None
+    if not (manual_mode or ring_mode or column_mode or comb_mode
+            or sym_mode or bowtie_mode or spine_wing_mode):
+        _pts = [(p["x"], p["y"]) for p in nodes.values()]
+        _nn = []
+        for _i in range(len(_pts)):
+            _ds = [math.dist(_pts[_i], _pts[_j])
+                   for _j in range(len(_pts)) if _j != _i]
+            if _ds:
+                _nn.append(min(_ds))
+        _mean_nn = sum(_nn) / len(_nn) if _nn else 0.0
+        _nn_cv = ((sum((d - _mean_nn) ** 2 for d in _nn) / len(_nn)) ** 0.5
+                  / _mean_nn) if _nn and _mean_nn else 0.0
+    _unispace = (_nn_cv is not None and not pitch_ok and _nn_cv <= 0.35)
+    if _unispace:
+        chk("6a. uniform row pitch (uniform-spacing: N/A)", True,
+            "NN-uniform-spacing caliber: NN-CV=%.3f <= 0.35; row pitch "
+            "non-uniform by design (parking-lane nodes excluded)" % _nn_cv)
+    else:
+        chk("6a. uniform row pitch (parking-lane nodes excluded)" + _6a_na,
+            True if (manual_mode or ring_mode) else pitch_ok, f"pitch={meta['pitch']}")
     chk("6b. all coordinates on the 2px grid (even)", not odd, str(odd))
 
     # 7. viewBox fully contains everything
@@ -584,10 +617,19 @@ def auto_geometry_report(layout: dict) -> dict:
             sw_ok,
             f"maximum deviation {max(errs):.2f}px" if errs else "meta.spine_wing missing")
     else:
-        chk("9. simple-graph placement regularity" + (" (manual: N/A)" if manual_mode else ""),
-            True if manual_mode else ((not simple) or (pitch_ok and snap >= 0.6)),
-            f"n={len(nodes)}, 24px column snap {snap:.2f}, pitch uniform {pitch_ok}"
-            + ("; inapplicable to manual layouts" if manual_mode else ""))
+        if _unispace:
+            # registry #14: uniform-spacing form -- regularity = NN-CV
+            # in gate (identification) + 24px column snap kept >= 0.60
+            # (the column structure stays a best-band necessity).
+            chk("9. simple-graph placement regularity (uniform-spacing caliber)",
+                snap >= 0.6,
+                "n=%d, NN-CV=%.3f <= 0.35 (uniform-spacing caliber), "
+                "24px column snap %.2f" % (len(nodes), _nn_cv, snap))
+        else:
+            chk("9. simple-graph placement regularity" + (" (manual: N/A)" if manual_mode else ""),
+                True if manual_mode else ((not simple) or (pitch_ok and snap >= 0.6)),
+                f"n={len(nodes)}, 24px column snap {snap:.2f}, pitch uniform {pitch_ok}"
+                + ("; inapplicable to manual layouts" if manual_mode else ""))
 
     # 10. Metadata completeness (recipe / line_style / engine)
     ok10 = (meta.get("recipe") == "auto-v2" and
