@@ -86,6 +86,27 @@ SPREAD_CROSS_WEIGHT = 6000     # CP-SAT crossing objective weight (n>10 only;
 HISTORICAL_CROSS_WEIGHT = 60
 
 
+def migrate_manual_for_portfolio(d: dict) -> dict:
+    """registry #16: migrate a hand-calibrated layout JSON from the
+    legacy editor format to the current caliber for --portfolio-manual
+    (edge style 'n' -> straight; grid anchors beyond the 16-anchor set
+    -> None so the user-authority router picks a legal one, exactly as
+    a --from-layout replay of the migrated file would).  Works on a
+    deepcopy; the input is never mutated."""
+    import copy as _copy
+    d = _copy.deepcopy(d)
+    _valid = set(("n e s w ne se sw nw n-g1 n-g2 e-g1 e-g2 s-g1 s-g2 "
+                  "w-g1 w-g2").split())
+    for e in d.get("edges") or []:
+        if e.get("style") == "n":
+            e["style"] = "straight"
+        a = e.get("anchors") or {}
+        for side in ("src", "dst"):
+            if a.get(side) is not None and a[side] not in _valid:
+                a[side] = None
+    return d
+
+
 class AutoConfig:
     fs_title: float = 12.5
     fs_value: float = 14.0
@@ -103,6 +124,11 @@ class AutoConfig:
     clearance: int = 16        # edge-box clearance hard gate (fed into router scoring)
     grid: int = 8
     snap_regular: int = 24     # regular snap for simple graphs (<=10 nodes)
+    # registry #16: a --from-layout-format manual JSON passed via
+    # --portfolio-manual joins the n>10 portfolio as an extra finalist
+    # (delivered caliber, AS GENERATED, strict-improvement adoption,
+    # ties keep layered).  Default None = historical path byte-for-byte.
+    portfolio_manual: dict = None
     # v0.7.7: extra per-side padding for the value (second) text line.
     # Default None = historical behavior (pad-4 baseline) byte-for-byte;
     # opt in for long ticker/price value strings via CLI --value-pad.
@@ -3704,7 +3730,8 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                     _eval_needed = True
 
                 def _delivered_defects(_pos, _y, _rows, _arc_mode="arc",
-                                       _skip_placement_search=False):
+                                       _skip_placement_search=False,
+                                       _manual=None):
                     # CACHE HYGIENE: the evaluator runs mid-process after
                     # the main path's routing; stale visibility caches
                     # poisoned its vg detour generation (measured:
@@ -3750,7 +3777,7 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                     _apo = {} if _arc_mode == "off" else None
                     _npx, _r, _rt, _ek, _erp, _err = _plan_routes(
                         graph, nodes, edges, _p2, _y2, widths, card_h,
-                        "cp-sat", {}, None, None, cfg,
+                        "cp-sat", {}, None, _manual, cfg,
                         arc_pref_override=_apo)
                     _rt, _ = _repair_chain(
                         _r, _rt, _erp, "cp-sat", cfg, nodes, edges,
@@ -3928,6 +3955,65 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                                          _fc2, _fmode))
                                 except Exception:
                                     continue
+                    # Manual arm (registry #16): a --portfolio-manual
+                    # hand-calibrated layout joins the comparison at the
+                    # SAME delivered caliber (AS GENERATED -- the hand
+                    # placement is never re-searched).  Measured on
+                    # climate (n=18 dense): the hand JSON delivers 0
+                    # crossings / clean floor / grade best while every
+                    # engine family stalls at >= 3 -- the human pass IS
+                    # the strongest finalist when supplied.  Adoption
+                    # stays strict-improvement (ties keep layered); a
+                    # manual candidate with a format defect is honestly
+                    # skipped, never fatal.  Not gated on the dense
+                    # profile: supplying a hand layout is an explicit
+                    # owner instruction.
+                    if cfg.portfolio_manual:
+                        try:
+                            _mn = (cfg.portfolio_manual.get("nodes") or {})
+                            _mp = {v: float(p["x"])
+                                   for v, p in _mn.items() if v in nodes}
+                            _my = {v: float(p["y"])
+                                   for v, p in _mn.items() if v in nodes}
+                            if len(_mp) == len(nodes):
+                                # rows from y-clusters (12px tolerance,
+                                # the hand-alignment caliber) so any
+                                # downstream row vocabulary sees the
+                                # hand structure, not an empty list
+                                _mrows = []
+                                _morder = sorted(nodes,
+                                                 key=lambda w: _my[w])
+                                for _v in _morder:
+                                    if _mrows and \
+                                            _my[_v] - _my[_mrows[-1][-1]] \
+                                            <= 12:
+                                        _mrows[-1].append(_v)
+                                    else:
+                                        _mrows.append([_v])
+                                _mc2 = {"name": "manual",
+                                        "pos": _mp, "y": _my,
+                                        "rows": _mrows}
+                                for _mmode in ("arc", "off"):
+                                    try:
+                                        # user-authority anchors: the
+                                        # migrated hand JSON drives the
+                                        # routing layer's manual path
+                                        # (the --from-layout caliber --
+                                        # measured: coordinates alone
+                                        # delivered 1 vis + 1 fan while
+                                        # the anchored replay is 0/0).
+                                        _md, _ = _delivered_defects(
+                                            _mc2["pos"], _mc2["y"],
+                                            _mc2["rows"], _mmode,
+                                            _skip_placement_search=True,
+                                            _manual=cfg.portfolio_manual)
+                                        _finalists.append(
+                                            (_md, "manual-%s" % _mmode,
+                                             _mc2, _mmode))
+                                    except Exception:
+                                        continue
+                        except Exception:
+                            pass
                 # adoption = the comparison's decision; ties keep
                 # layered-arc (byte-stable for currently-winning layered
                 # graphs).  layered-noarc is only reachable when it is

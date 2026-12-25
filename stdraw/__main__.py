@@ -150,6 +150,14 @@ def main(argv=None):
                          "grid-form manual JSON), off for plain x,y replays whose "
                          "geometry is pinned by the round-trip contract; on/off "
                          "force either way")
+    ap.add_argument("--portfolio-manual", default=None, metavar="MANUAL_JSON",
+                    help="auto path (n>10): a --from-layout-format hand-calibrated "
+                         "layout JSON joins the placement portfolio as an extra "
+                         "finalist at the delivered caliber (AS GENERATED, strict "
+                         "improvement, ties keep the engine placement). The hand "
+                         "layout is adopted only when it delivers strictly better "
+                         "than every engine finalist; without this flag the auto "
+                         "path is byte-for-byte unchanged")
     ap.add_argument("--legend", default=None, nargs="?", const="auto",
                     choices=["auto", "tl", "tr", "bl", "br"],
                     help="draw a polarity legend on the render (promote/inhibit "
@@ -277,6 +285,14 @@ def main(argv=None):
         from .layout_auto import layout as _auto_layout_fn
         v4 = _auto_layout_fn(g, cfg, a.linestyle, manual=_manual)
     else:
+        if a.portfolio_manual:
+            try:
+                _pm = load_manual_layout(a.portfolio_manual)
+            except (OSError, ValueError) as e:
+                print(f"--portfolio-manual unusable: {e}", file=sys.stderr)
+                sys.exit(2)
+            from .layout_auto import migrate_manual_for_portfolio
+            cfg.portfolio_manual = migrate_manual_for_portfolio(_pm)
         v4 = recipes_run("auto-v2", g, cfg, a.linestyle)
     labels = {n.id: n.label for n in g.nodes}
     values = {n.id: n.value for n in g.nodes if n.value}
