@@ -649,3 +649,50 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   ③Kuratowski 见证进证书；④Part C 正体；⑤cv 元组改判复盘沉淀
   （i01/i06）。⑥**本卡收口**——rc=1 挂账板余 8 板全部为非均匀化
   形态既有项（crossings/6b/真乱/snap<0.6/DSL 败），无形态口径债。
+
+## 登记 #15 · 11-20 档侦察 + fary arm 负结果 + 手排回放 best（2026-12-25，caab6a8）
+
+- **承接**：#14 下卡②（11-20 阶梯扩展，climate 差 1 交叉）。
+- **climate 现状实测**（smoke-climate-post14）：visual **3**（certified_b
+  需 ≤2，差 1）、卫生门全清（press 0 / clear 16.3 / 锚 0）、cv 0.087 /
+  snap24 0.944；**CP-SAT proven optimal**（solver_status=optimal
+  @8det）——3 交叉是 layered 构造极限，非预算问题。
+- **结构性发现**：n=18 **不走 v21 质量阶梯**（v21.selection 缺失）——
+  五天 ladder 级改进（#7-#13）对 11-20 档零作用；n>10 走 **portfolio
+  finalists**（layered/graphviz dot/neato/topology/stress，quick_score
+  字典序 + Phase B 全管线 delivered 比较、challenger 严格采纳 tie 保
+  layered）；M1-A dense arm 已有 planarized 接入（climate 交付 9 惨败
+  旧账）。五候选家族交付全貌：layered=3（CP-SAT 最优）/ dot=3
+  （tie 保 layered）/ planar=9 / topology=14 / stress=8。
+- **fary arm（caab6a8）**：M1-A arm 内增补 run_fary 候选（AS
+  GENERATED 不抹嵌入、delivered 口径、严格采纳）。**负结果**：
+  climate 交付 (锚2, vis9, fan2)——预筛 trial 4 对经 repair 链翻倍
+  至 9，与 planarized（0 pre-polish→9）同病。**根因定性（结构性）**：
+  嵌入族自由坐标布点与 dense 交付管线（anchor_snap dense probe +
+  repair chain）系统性冲突；layered 家族与此管线共生演化。**机制
+  留置**：诚实缺席+严格采纳+tie 保 layered，43 板语料全 n≤10 不
+  触发——**双跑 sweep43-post15 --baseline post14：DETERMINISM OK
+  43 板字节全同、DRIFT 0 figures（零扰动铁证）**。
+- **手排回放 best（本登记最大战果）**：owner 12-19 手排
+  climate-policy-manual-layout.json（清洗 2 处旧格式：1 条 'n' 边型
+  →straight、6 个 g4/g5/g7 旧格锚→置空让 anchor_snap 自选）回放
+  当前交付管线：**visual 0 / press 0 / clear 20.3 / 锚 0 / cv 0.263 /
+  14 checks 全过 rc=0 → grade best（gates 无一 false）**。**改写卡②
+  性质**：引擎候选穷尽到不了 ≤2，但解空间存在 0 交叉过交付链布点
+  ——11-20 档真值从「差 1 交叉」推到「0 交叉 best」。**根因修正**：
+  过不了交付链的是机械嵌入布点（分离推距+自由坐标）；owner 手排是
+  行列对齐规律结构，天然适配 anchor_snap/repair 链。
+- **诚实登记**：①fary arm 负结果如实，机制留置理由=对其他 dense 板
+  是零风险机会（不赢不采纳），成本仅 arm 触发时付；②手排回放
+  best 是 manual-assisted 口径（engine=manual），不算引擎自动达成
+  ——分档令「11-20=80%（certified_b 靶）」的引擎侧验收仍未达成；
+  ③卡②引擎侧路线已穷尽五家族，剩余杠杆=（a）manual-layout 候选
+  进 portfolio（--portfolio-manual 传入，manual-assisted 一键 best）
+  或（b）手排行列规律提取进构造期（Part C 方向大卡）——**待 owner
+  裁定**（已当面提交 a/b 选项）；④旧格式清洗脚本内联在会话，若
+  （a）落地需将格式迁移固化（'n'→straight、旧格锚→None）。
+  ⑤pytest 全量（错峰 quiet）：**407 passed / 1 skipped（31:18）**
+  ——与基线一致，fary arm 增补零测试影响。
+- **下卡**（#15 演进队列）：②′11-20 档引擎侧路径待 owner 裁定
+  （a/b 见上）；③Kuratowski 见证进证书；④Part C 正体（吸收（b）
+  后可能合并）；⑤cv 元组改判复盘沉淀。
