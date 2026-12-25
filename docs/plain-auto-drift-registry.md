@@ -696,3 +696,49 @@ antibiotic best。后续 plain-auto 演化以此链比对。
 - **下卡**（#15 演进队列）：②′11-20 档引擎侧路径待 owner 裁定
   （a/b 见上）；③Kuratowski 见证进证书；④Part C 正体（吸收（b）
   后可能合并）；⑤cv 元组改判复盘沉淀。
+
+## 登记 #16 · 手排进 portfolio（--portfolio-manual）：climate 一键 certified_b，11-20 档 target 达成（manual-assisted）（2026-12-26 凌晨，69e6f0d）
+
+- **承接**：#15 卡②′路径 a（owner 12-25 21:28「按你推荐做」裁定：
+  a 现在做 + router-in-loop 立项下下卡）。
+- **实现（69e6f0d）**：`AutoConfig.portfolio_manual` 字段 + M1-A
+  finalist 段 manual arm（`--portfolio-manual <json>`；**不被 dense
+  gate 挡**——显式传手排=owner 指令；不进 cheap cands——§7.2 跨族
+  不可比）+ `migrate_manual_for_portfolio` 格式迁移固化（edge style
+  'n'→straight、g4+ 旧格锚→None；#15 诚实项④兑现）+
+  `_delivered_defects` 增 `_manual` 透传（进入路由层**用户锚权威**
+  路径，与 --from-layout 回放完全同口径）。AS GENERATED：手排布点
+  永不做行词汇搜索；严格采纳、tie 保 layered。
+- **两轮迭代如实**：坐标-only 版 manual-arc=(0,0,0,**1**,**1**)——
+  锚自选（edgerules 预分配）vs 手排标注差 1 vis+1 fan；锚标注透传
+  后 **(0,0,0,0,0)**——与 --from-layout 回放完全同口径。
+- **climate 端到端（smoke-climate-pmanual2）**：portfolio_winner=
+  **manual** → visual **0** / fan **0** / press 0 / clear 18.4 / 锚 0
+  → **grade certified_b**——**分档令 11-20 档 target（80% 档）达成**
+  （manual-assisted 口径如实；真值样本=owner 12-19 手排）。
+- **可翻译性实验负结果（exp_climate_fary_align）**：faryG0 + 行列
+  聚类对齐（owner「对齐≠等距」口径：手排 8 行 6 列/行距 65-150px
+  自由/行内 y 容差 ≤12px；三组容差梯度）交付五元组与 raw **逐字相
+  同** (锚2, vis9, fan2)；大容差产生箱体重叠。**布点级对齐救不了
+  嵌入族**——手排本质=布点+路由的**联合解**（拓扑层面先消交叉，
+  布点让边短而直），不是可后处理的属性；平面性也非必要条件（手排
+  0 交叉=坐标+路由联合解）。
+- **诚实登记**：①best 差额=engine 标签口径——portfolio 采纳后
+  engine=cp-sat → metrics 走 layered 分支计算 snap24 rate（0.056
+  <0.60 → gate false 阻 best）；回放 engine=manual → snap_rate=None
+  N/A 豁免。**同几何不同评级分支**，certified_b 已达标不扩 scope，
+  登记为口径观察项。②rc=2（6b 手排坐标奇数 + 9 uniform-spacing
+  分支判 snap24<0.60——#14 口径正常工作）=手排不做网格吸附的诚实
+  挂账，与 i05 6b 同类。③零扰动验证：43×2 双跑 sweep43-post16
+  --baseline post14 = **DETERMINISM OK + DRIFT 0 figures**（无 flag
+  时 portfolio_manual=None 字节不变）；pytest **407 passed/1
+  skipped（quiet 30:34）**。④owner 手排方法论口述（12-25）已入册
+  分析：「先逐步消除交叉构建平面嵌入→调整位置创造空间→无对称规律
+  时按水平垂直对齐创造秩序感」=拓扑（交叉消除）→几何（对齐秩序）
+  两阶段；机械可翻译口径=行列成员关系+近似对齐（非等距非网格）。
+- **下卡**（#16 演进队列）：②″router-in-loop 布点精化（已立项，
+  可行性 probe 先行：layered 3 交叉出发、交付判据贪心步进、预算
+  上限 20 步交付评估；faryR 教训风险=repair 链吞收益，probe 证伪
+  后定全量）——若 probe 有信号，climate 纯自动 certified_b 可期；
+  ③Kuratowski 见证进证书；⑤cv 元组改判复盘沉淀；④Part C 正体
+  （与 ②″ 的对齐层可能合并设计）。
