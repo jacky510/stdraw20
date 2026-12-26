@@ -24,6 +24,7 @@ from collections import defaultdict
 
 from . import textmetrics
 from . import timing as _timing
+from . import planar_t
 from .visibility import reset_caches as _reset_route_caches
 from .anchors import ANCHOR_IDS, standard_anchors as _standard_anchors
 from .routing import (Router, CLEARANCE, SIDE_MARGIN, PAIR_SEP_W,
@@ -4014,6 +4015,51 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                                         continue
                         except Exception:
                             pass
+                # planarT arm (registry #20 1b-b): combinatorial
+                # embedding -> Tutte straight-line candidates for PLANAR
+                # n>10 boards -- the machine equivalent of the hand
+                # "embedding-first" pass (measured on the w0 night-shift
+                # replays: 32/33 boards visual=0, 27 best, with engine-
+                # chosen anchors + the current router, zero pipeline
+                # changes).  AS GENERATED (never re-searched -- the
+                # embedding IS the point, same caliber as the planarized
+                # M1-A.2 arm); strict adoption, ties keep layered.
+                # Non-planar boards return None and cost one nx
+                # check_planarity call; any generator defect is honestly
+                # skipped, never fatal.  Supplying --portfolio-manual
+                # does not suppress this arm: both are just finalists.
+                try:
+                    _pt = planar_t.generate_candidate(
+                        nodes, edges, widths, card_h, cfg)
+                except Exception as _ex:
+                    print("[planarT] generate failed: %r" % (_ex,),
+                          file=sys.stderr)
+                    _pt = None
+                if _pt:
+                    _pp, _py = _pt
+                    # rows from y-clusters (12px hand-alignment caliber)
+                    # so any downstream row vocabulary sees the structure
+                    _prows = []
+                    for _v in sorted(nodes, key=lambda w: _py[w]):
+                        if _prows and _py[_v] - _py[_prows[-1][-1]] <= 12:
+                            _prows[-1].append(_v)
+                        else:
+                            _prows.append([_v])
+                    _pc2 = {"name": "planarT", "pos": _pp, "y": _py,
+                            "rows": _prows}
+                    for _mmode in ("arc", "off"):
+                        try:
+                            _pd, _ = _delivered_defects(
+                                _pc2["pos"], _pc2["y"], _pc2["rows"],
+                                _mmode, _skip_placement_search=True)
+                            print("[planarT] finalist %s=%s"
+                                  % (_mmode, _pd), file=sys.stderr)
+                            _finalists.append(
+                                (_pd, "planarT-%s" % _mmode, _pc2, _mmode))
+                        except Exception as _ex:
+                            print("[planarT] %s eval failed: %r"
+                                  % (_mmode, _ex), file=sys.stderr)
+                            continue
                 # adoption = the comparison's decision; ties keep
                 # layered-arc (byte-stable for currently-winning layered
                 # graphs).  layered-noarc is only reachable when it is
