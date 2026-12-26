@@ -746,3 +746,39 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   量形态须改搜「行指派/layering 重搜索」组合空间（预算设计完全不
   同），转长期项；③Kuratowski 见证进证书；⑤cv 元组改判复盘沉淀；
   ④Part C 正体（与行指派重搜索可能合并设计）。
+
+## 登记 #17 · Kuratowski 非平面见证进证书 + 43 板平面性普查（2026-12-26 下午，f96a828）
+
+- **承接**：#16 下卡③；已知既有问题 e 兑现（nx kuratowski_subgraph
+  见证抽取未接——一行之差的诊断增强）。
+- **实现（f96a828，stdraw/metrics.py）**：`_kuratowski_witness`——
+  `nx.check_planarity(counterexample=True)` 抽取 K5/K3,3 细分见证
+  （节点/边清单 + 分支点度签名判定 kind：6x3=K3,3 细分、5x4=K5
+  细分；networkx 失败诚实降级 None）。certificate_auto 接入：非平
+  面板加 `out["planarity"]` 块 + 一条 honest_note（「见证内交叉=
+  本质交叉，无平面重排可消」）；**平面板无键、证书字节不变**
+  （窄口径）。
+- **smoke 四板**：i09（非平面）K3,3 细分 11 边见证进证书 ✓；
+  climate/arms-race/random-n10（平面）无键 ✓。
+- **验证**：43×2 双跑 sweep43-post17 --baseline post16 =
+  DETERMINISM OK + **DRIFT 精确 4 板**（i09/i10/i16/i19——各
+  certificate.json+demo-2d.html 两件，honest_notes 渲染进 demo；
+  grade/cross 逐板持平=纯诊断增强；其余 39 平面板字节不变）；
+  pytest **407 passed / 1 skipped（quiet 49:28）**。
+- **43 板平面性普查副产物（重要认知，秒级 nx 检查）**：**39 平面 +
+  4 非平面**（i09/i10/i16/i19，见证全为 K3,3 细分）。**climate
+  （n=18 dense 靶板）为平面图**——其 3 交叉**非本质**（图论存在
+  0 交叉嵌入，owner 手排实证）；「行指派/layering 重搜索」大卡获
+  得数学目标：找到平面嵌入 = 0 交叉。4 非平面板的交叉含本质成分
+  （≥1 对不可消），证书今后自动告知「哪些交叉是排布的、哪些是图
+  本身的」。
+- **诚实登记**：①见证由 nx counterexample 提供（网络单纯形类算
+  法），kind 判定按分支点度签名（细分不变量），非独立实现——nx
+  版本升级可能改变见证选取（同为合法 Kuratowski 细分，边集可能
+  不同）；②见证块仅诊断，不进任何 gate/grade 判据；③drift 面
+  4 板 certificate+demo 的判定依据=平面性（结构性质，非引擎行
+  为），长期字节稳定。
+- **下卡**（#17 演进队列）：⑤cv 元组改判复盘沉淀；③′行指派/
+  layering 重搜索大卡（数学目标已定：平面板零交叉；与 ④Part C
+  合并设计）；②″11-20 档纯自动口径（manual-assisted 已达成，
+  引擎侧=③′同源）。
