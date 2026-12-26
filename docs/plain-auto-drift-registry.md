@@ -880,3 +880,50 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   容（冻结坐标 router-only 或 planarT-aware repair）；④portfolio
   接入与 trial 口径。先例：credit 一步到位、16 板 visual=0 的
   缩放现状即可作 1b 阶段性事实基线。
+
+## 登记 #20 · 1b 夜班：planarT 交付打通 + #19 三处勘误（2026-12-27 凌晨，owner 23:50 睡觉授权「全力推进」）
+
+- **勘误 #19 三处（诚实登记，证据链=w0/dbg4/v21-s2-planart/）**：
+  ①「40 平面中 36 板几何 0」原口径含**退化假 0**——割点/不连通
+  图的 Tutte 系统塌缩（内点叠死、零长边不算交叉），加非退化门后
+  单 Tutte 真 0 只有 21；②「climate 几何 0=手排机器复现」当时的
+  trial 是退化假 0（spread 3.9px），结论**一度不成立**，经本卡三
+  层修复链后恢复成立（真 0 面 4 个）；③「credit 交付即 0=现成候
+  选板」系退化坐标直通交付、repair 链拉开的产物，**非 Tutte 嵌入
+  之功**，撤回。教训入册：**均匀重心 Tutte 的 0 交叉计数必须前置
+  非退化门**（MIN_PAIR 分层：平面性层 0.02 vs 卡片 press 层单独
+  记录，首轮 0.25 阈值曾错杀 credit 真解 minpair=0.177）。
+- **几何层终局（40 平面口径，36/40=90%）**：三层修复链——①外圈
+  角度确定性微扰（jitter，定理安全：任意凸外圈保平面）破几何对
+  称；②边权微扰（1.0–1.4，破双胞胎但**不保平面须交叉复核**）；
+  ③**sep_twins 双胞胎微分离**（相同邻居集的非邻接点对——如
+  climate perma/ocean——均匀重心方程**必然精确重合**，外圈扰动
+  无法破坏；平面性=开集性质，重合点对沿其邻居质心差的正交方向
+  微移 ε=0.15 交叉保持 0，复核后采纳）→ 单 Tutte 真 0 **34/40**；
+  径向块拼装（割点扇区展开+放置角 7.5° 网格贪心扫描）再收 i07/
+  i14（不连通/割点图）→ **36 板几何 0 实证**。残余 4 板
+  bullwhip-10/i06/i11/i18 cross 1–4（子块扇区精扫+双子内分离，
+  转 1b-b/观察项）。climate 主块+双桥结构拼装 cross=0。
+- **锚体系结论（1b-a 首个实验）**：几何方向推导锚（8 向分类+黄
+  金锚错位）→ 浅角违规 anchor_v>0 挂诊断门；**引擎自选锚
+  （anchors=null，--from-layout 手排通道）完胜推导**——Tutte 坐
+  标+引擎锚自选+router 即可过链。**1b 预算中最重的两项「冻结坐
+  标 router-only / planarT-aware repair」均不需要**。
+- **交付层终局（--from-layout 全量回放，33 板）**：**visual=0
+  32/33**（唯一残余 random-n10-i02 visual=2）、**grade=best 27**
+  、press=0 与 anchor_v=0 全绿；6 板 uncertified 但 visual=0（
+  差在 FHD 画布 check 8 等诊断面——viewBox 2368×2304 s=0.469<
+  0.85，1b-b 自适应缩放项）。**climate：grade=best + visual=0 +
+  卫生全清——11-20 档首个纯自动 0 交叉 best**（摆脱 manual-
+  assisted 口径；Tutte 坐标+锚自选+现行 router，零管线改动）。
+  SKIP：i11/i18（merged 旧口径 min_cross≥1 未触发尝试，其 sep_
+  twins 新解待 1b-b 补回放）。
+- **意义与下卡**：①「行指派刚性」结论终版——嵌入级自由度 +
+  现行交付链兼容，手排方法论「嵌入先行」的机械等价物已找到
+  （组合嵌入→ Tutte/块拼装 → 缩放 → 锚自选回放）；②**1b-b
+  feat 卡（planarT 家族进 n>10 portfolio）预算大幅缩水**：无需
+  修复链改造，只需 AutoConfig arm（planarT 候选生成器=本卡
+  w0/tools 链）+严格采纳 tie 保 layered+FHD 自适应缩放；③43×2
+  双跑 DRIFT 面预判=仅 planarT 胜出板 drift；4 顽固板优化与
+  i11/i18 补回放并入 1b-b。pytest/双跑未跑（纯 w0 工具层实验，
+  零仓内代码改动——1b-b feat 前置条件齐备）。
