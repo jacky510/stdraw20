@@ -927,3 +927,49 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   双跑 DRIFT 面预判=仅 planarT 胜出板 drift；4 顽固板优化与
   i11/i18 补回放并入 1b-b。pytest/双跑未跑（纯 w0 工具层实验，
   零仓内代码改动——1b-b feat 前置条件齐备）。
+
+## 登记 #21 · 1b-b feat：planarT 家族进 portfolio，11-20 档纯自动口径达成（2026-12-27 凌晨，c0c641e）
+
+- **承接**：#20 下卡 1b-b；owner 23:50 睡觉授权「全力推进」。
+- **feat（c0c641e，+620 行）**：①`stdraw/planar_t.py`——自包含
+  候选生成链：nx PlanarEmbed 全外圈 trial × Tutte × 三层修复链
+  （jitter/边权/sep_twins，均交叉复核）+ 径向块拼装 fallback +
+  **左缘 24 栏格量化**（snap24 门口径=盒左缘 %24 非中心——卡宽
+  各异，量化对象必须取左缘；中心量化曾致 snap24=0.0 崩 best 判
+  据，#13 双保险门 cp-sat 分支不豁免）+ y 2px 网格（check 6b）+
+  FHD 自适应缩放（cap 1300）；②`layout_auto.py` planarT arm——
+  manual arm 同构（arc/off 两 mode、AS GENERATED、_skip_placement
+  _search=True、严格采纳 tie 保 layered、非平面/无候选零成本退
+  让、stderr `[planarT]` 诊断）；③UT 5 件（K4 平面性/双胞胎分
+  离/非平面退 None/不连通块拼装/确定性+y 向下口径）。
+- **smoke 链（w0/dbg4/v21-s2-planart/feat-smoke-*）**：
+  - **climate：grade=best + visual/fan/press/anchors 全零 +
+    snap24=0.833 / cv=0.342 过门——11-20 档（n=18 dense）纯自动
+    0 交叉 best 达成，摆脱 manual-assisted 口径**（分档令 11-20
+    80% 靶的引擎侧验收自此有正样本）。残留 FHD check 8（s=0.823
+    差 0.027，诊断面不阻 grade，观察项）。
+  - credit：planarT 全零五元组 (0,0,0,0,0) 完胜（chal 5/layered
+    6 交叉）→ certified_b。
+  - real 三板抽查+**feat 前基线对照**（base-smoke-*，checkout
+    c4a8a9a）：antibiotic best 持平 / **education visual 1→0
+    planarT 改善** / beer certified_b 持平（planarT 诚实退让）——
+    **零降级**，严格采纳机制实证。
+- **验证全绿**：43×2 双跑 sweep43-postc0c641e --baseline post17
+  = DETERMINISM OK + **DRIFT 0 figures**（sweep face 全 n≤10 不
+  走 portfolio=planarT 零触发窄口径兑现，与 #16 manual 空路径
+  同款）；pytest **412 passed / 1 skipped**（quiet 31:36，+5=
+  planarT UT；错峰铁律执行）。
+- **诚实登记**：①双跑未覆盖 n>10 激活面（sweep face 无 n>10
+  板）——激活面验证靠 real 三板 smoke+基线对照，全量 real 30 板
+  的 drift 面待下次 sweep 扩面；②grade 判据的 cv/snap 门理论上
+  可让「visual 更低但 snap 崩」的 planarT winner 拉低 grade——
+  左缘量化后 snap24 实测 0.83–1.0，风险已消但未全板证明；③FHD
+  check 8 残留（s=0.823 vs 0.85），诊断面；④w0 诊断打印
+  `[planarT]` 留在 stderr（观测性，不进证书）。
+- **意义**：11-20 档引擎侧验收路径打通（climate best 正样本 +
+  education 改善正样本）；「嵌入先行」手排方法论的机械等价物进
+  引擎。**下卡**：①全量 real 30 板 drift 面扩跑（下次 sweep）；
+  ②4 顽固板（bullwhip-10/i06/i11/i18 cross 1–4）扇区精扫；
+  ③FHD cap 微调（1300→1250 或 margin 再收）；④i11/i18 sep_
+  twins 解补回放；⑤21-30 档（全非平面）的 certified_c 下限实
+  测开题。
