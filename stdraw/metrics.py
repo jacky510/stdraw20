@@ -232,6 +232,40 @@ def _bbox_gap(pa, pb):
     return max(0.0, max(bx0 - ax1, ax0 - bx1, by0 - ay1, ay0 - by1))
 
 
+def _kuratowski_witness(nodes, edges):
+    """Registry #17: non-planarity witness via nx.check_planarity
+    (counterexample=True).  Returns None for planar graphs (no
+    certificate key -- byte-stable), else a dict carrying the
+    Kuratowski subdivision (K5 / K3,3): its nodes, edges and the
+    branch-vertex degree signature.  networkx failure degrades
+    honestly to None."""
+    try:
+        import networkx as _nx
+        G = _nx.Graph()
+        G.add_nodes_from(nodes)
+        G.add_edges_from((e["a"], e["b"]) for e in edges)
+        planar, wit = _nx.check_planarity(G, counterexample=True)
+        if planar or wit is None:
+            return None
+        wit = _nx.Graph(wit)
+        we = sorted("%s->%s" % (a, b) for a, b in wit.edges())
+        wn = sorted(wit.nodes())
+        deg3 = sum(1 for v in wn if wit.degree(v) == 3)
+        deg4 = sum(1 for v in wn if wit.degree(v) == 4)
+        if deg4 and deg4 >= deg3:
+            kind = "K5 subdivision"
+        elif deg3:
+            kind = "K3,3 subdivision"
+        else:
+            kind = "Kuratowski subdivision"
+        return {"present": True, "kind": kind, "nodes": wn, "edges": we,
+                "branch_degrees": "%d x3 / %d x4" % (deg3, deg4),
+                "note": ("no planar drawing of this graph exists; "
+                         "crossings touching the witness are essential")}
+    except Exception:
+        return None
+
+
 def certificate_auto(scene: dict, graph_name: str = "", layer: str = "2D",
                      gates: Optional[dict] = None,
                      notes: Optional[List[str]] = None,
@@ -1288,6 +1322,19 @@ def certificate_auto(scene: dict, graph_name: str = "", layer: str = "2D",
             "midline_deviation": metrics.get("midline_deviation"),
             "mirror_err": metrics.get("symmetry_mirror_err"),
         }
+    # registry #17: non-planarity witness -- a Kuratowski subdivision in
+    # the certificate tells the reader WHICH crossings are essential (no
+    # planar re-layout of the same graph can zero them).  Planar graphs
+    # carry no key (certificate byte-stable); only non-planar boards
+    # gain the block + one honest note.
+    _kw = _kuratowski_witness(nodes, edges)
+    if _kw:
+        out["planarity"] = _kw
+        out["honest_notes"] = out["honest_notes"] + [
+            "Non-planarity witness present (%s over %d edges): crossings "
+            "touching this subdivision are essential -- engine candidates "
+            "compete on the residual crossings only"
+            % (_kw["kind"], len(_kw["edges"]))]
     # Delivery-face confession (same caliber as certificate()):
     out["interactive"] = interactive
     out["drag_layer"] = drag_layer
