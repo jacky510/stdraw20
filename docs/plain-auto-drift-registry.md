@@ -819,3 +819,64 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   或卫生赎买回归。
 - **下卡**：③′行指派/layering 重搜索大卡（数学目标：平面板零
   交叉；与 ④Part C 合并设计，预算设计后开工——长期项）。
+
+## 登记 #19 · 三阶段计划落痕 + 阶段一 planarT 嵌入候选实验（2026-12-26 晚）
+
+- **承接**：#17 43 板普查（39 平面 + 4 非平面）与 #18 下卡③′的
+  前置规划。本条为计划落痕（稽核实证：上一会话 12-26 22:07 的三
+  阶段计划仅存在于对话中，仓内无书面记录）。
+- **三阶段规划（owner 12-26 22:53 「继续」= 批准按推荐路径开工：
+  先落卡、随后阶段一实验）**：
+  1. **阶段一 planarT 平面嵌入候选实验**（本卡，成本 ~1h）：nx
+     PlanarEmbed → 逐面枚举外圈候选 → Tutte 直线构造 → 交付
+     probe。假设：faryG trial 残差是外圈选择问题——平面嵌入空间
+     中存在 0 交叉直线实现，引擎候选家族从未系统性搜索过「嵌入级
+     」自由度（现行家族都在行/列/网格空间）。验收：43 板 sweep
+     face 39 平面板 + climate/credit 两靶板上，几何交叉 0 的板数
+     与交付 visual crossings；climate（n=18 dense，手排已实证 0
+     交叉可达）为第一信号板。止损：若全部平面板几何 trial 均 >0
+     （含全外圈枚举），记录负结果转阶段二；若几何 0 但交付链吞掉
+     平面性（router/repair 引入交叉），如 fary 教训，登记归因后
+     转阶段二。成败均登记。
+  2. **阶段二**：③′行指派/layering 重搜索 + ④Part C 合并设计大
+     卡（平面板零交叉为数学目标，预算设计后开工——长期项）。
+  3. **阶段三**：观察项清理（engine 标签评级口径裁定 / 4 非平面
+     板 K3,3 本质交叉的档位语义）。
+- **边界**：阶段一不改管线、不进 portfolio（候选家族化是后续
+  feat 卡的事）；实验脚本与产物在仓外 w0（惯例）。
+- **阶段一结果（exp_planar_tutte.py，w0/dbg4/v21-s2-planart/，
+  22:59–23:05，全 45 板口径）**：nx PlanarEmbed **全外圈枚举**
+  （比计划的「最大面」更强——逐面 trial）× Tutte 直线构造 × 严
+  格几何交叉计数（共享端点不计），几何 0 的板再过一次真实交付链
+  probe（plan_routes→repair_chain→gate_repair→assemble→certifi
+  cate）。分板表与 JSON 见 planart-summary.md / planart-merged
+  .json。
+  - **几何层（核心信号，假设实锤）**：40 平面 / 4 非平面（i09/
+    i10/i16/i19 与 #17 一致）/ 1 parse-fail（tragedycloud-10 带
+    符号链语法，sweep43 原本 grade=None rc=1，无信号损失）。
+    **40 平面板中 36 板存在几何 0 交叉直线嵌入**（90%）；3 板
+    （i06/i07/i14）全 face Tutte 系统奇异——诊断=图不连通/割点致
+    内点分 2 连通分量（数学必然非 bug，块分解 Tutte 可解，转 1b）；
+    1 板（random-n10-i15，8 面全试 min=1）唯一真待查。
+  - **climate（n=18 dense 靶板）：几何 0 交叉达成**（10 面中 1
+    面 zero trial）——owner 12-25 手排 0 交叉 best 的**机器复现**；
+    且与手排方法论「嵌入先行」互证：自由度在嵌入级（外圈选择），
+    行/列/网格空间到不了。#16 router-in-loop 的「3 交叉=行指派/
+    layering 级结构刚性」结论**精化**：刚性限于 (row,order) 空间
+    成立，嵌入级自由度可破。
+  - **credit（n=15）：交付层直接 visual=0**——几何 0 trial 的
+    缩放坐标过全交付链零交叉，**现成 planarT 候选板**。
+  - **交付层缺口（1b 主攻点）**：36 几何 0 板中 16 板交付 visual=
+    0，20 板被交付链吞掉平面性（climate 吞到 24 最重；1 交叉板
+    5 张：wage-price-spiral/i17/i01/induced-demand/eroding-goals
+    ——一步之遥）。归因=自由坐标→卡片锚点体系的缩放映射粗糙 +
+    anchor_snap/repair 移动卡片破坏嵌入 + router 绕行。fary 教训
+    再次应验：坐标对（几何层）≠交付（管线层）。
+- **阶段一验收对照**：假设成立（40 平面中 36 几何 0）；止损条件
+  未触发。**阶段一收口，结论=planarT 候选家族立项依据充分**。
+- **下卡**：**1b 卡 planarT 候选家族化**（feat，预算设计后开
+  工）：①块分解 Tutte（解 i06/i07/i14 奇异 + i15 待查）；②自由
+  坐标→卡片锚点体系的映射设计（snapping 保嵌入拓扑）；③交付兼
+  容（冻结坐标 router-only 或 planarT-aware repair）；④portfolio
+  接入与 trial 口径。先例：credit 一步到位、16 板 visual=0 的
+  缩放现状即可作 1b 阶段性事实基线。
