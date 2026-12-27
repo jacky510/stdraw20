@@ -973,3 +973,48 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   ③FHD cap 微调（1300→1250 或 margin 再收）；④i11/i18 sep_
   twins 解补回放；⑤21-30 档（全非平面）的 certified_c 下限实
   测开题。
+
+## 登记 #22 · real 30 板扩跑：11-20 档整档 80% 达标 + 确定性缺口发现（2026-12-27 上午）
+
+- **承接**：#21 下卡①②③④⑤（owner 08:32「继续推进」）。
+- **③FHD 微调止损**：cap 1300→1260 实测 climate gap 0.0（卡重
+  叠）→ uncertified——画布尺寸与卡距的权衡在 climate 已到边界，
+  **回滚 1300**（smoke3 实证 s=0.823 + grade best）；check 8 转
+  长期观察项（FHD 达标与 press 不可兼得的板存在）。
+- **④i15 补回放**：sep_twins 救回的最后一块 grade=best +
+  visual=0（w0 deliver 门槛改用 recheck 修正口径——旧 merged 口
+  径曾把它当 min≥1 跳过）→ **真实口径 33/34 平面板全部交付
+  visual=0**。**②顽固板精扫负结果**：rounds=8/全周 3.75° 网格
+  无改善（bullwhip-10=4/i06=1/i11=1/i18=1 稳定）——放置角自由
+  度已榨干，残余交叉需更深机制（子块内 sep/子块间距重整）转观
+  察项，不再耗时。
+- **①real 30 板扩跑**（w0/tools/sweep_real30.py，8300s）：**best
+  15 / certified_b 9 / uncertified 6 = 24/30 = 80% 板 ≥
+  certified_b——分档令 11-20 档「80% 达 certified_b」整档达标
+  （纯自动口径，非 manual-assisted）**。planarT 激活面 12/30 板
+  （trace 有痕），胜出 10 板（climate/education/healthcare/
+  microfinance/product-adoption/startup-engine/traffic/urban-
+  growth/workforce-dilution/world-mini——5 best + 4 certified_b
+  + world-mini snap24=0.062 仍 certified_b（snap 门只设 best 档）
+  ）。uncertified 6 板：5 板真交叉残余（water-energy-food 10/
+  burnout 7/emergency 4/fisheries 4/platform 3，dense 板）+
+  credit cv=0.512 崩 cv_le_035 门（见下）。
+- **★确定性缺口（重要新观察项）**：credit 同代码两跑交付漂移——
+  feat-smoke 版 planarT-arc=(0,0,0,0,0) 全零/snap=0.0/certified_b
+  vs 扩跑版 (0,0,0,1,1)/snap=0.933/uncertified（cv 0.512 崩门）。
+  嫌疑=numpy LAPACK 多线程浮点 reduce 顺序 + 块选择 tie-break
+  （max(bcs,key=len) 平手时 set 迭代序不定）；**43×2 双跑未覆盖
+  此面**（sweep face 全 n≤10 零触发——激活面与确定性验证面同为
+  盲区）。修复方向=块选择 sorted tie-break 定点 + 交叉计数/snap
+  量化在浮点临界区的稳定性审查；下卡。
+- **⑤n30 普查（在途，本条后补注）**：random-n30 20 板现状普查
+  （每板 ~1000s，全部非平面 planarT 诚实退让零成本）——21-30 档
+  开题数据：delivered crossings vs Kuratowski 见证本质交叉下限
+  的逐板 gap 表。已完成 6/20（vis 25–65），完成态待补。
+- **下卡**：①**确定性定点修复**（tie-break+浮点临界审查，n>10
+  双腿扩面验证——非确定性直接威胁 grade 语义与 DETERMINISM 铁律
+  在 n>10 的可信度）；②credit cv 门（planarT 候选 cv 0.51 的均
+  匀化：手排先例=「对齐≠等距」，cv 门对 planarT 形态的适配度待
+  裁定——登记 #18 五条设计律框架内评审）；③uncertified 5 dense
+  板的真交叉残余归因（本质 vs 排布，#17 见证口径）；④n30 普查
+  收尾与 21-30 档预算设计。
