@@ -1011,9 +1011,24 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   （每板 ~1000s，全部非平面 planarT 诚实退让零成本）——21-30 档
   开题数据：delivered crossings vs Kuratowski 见证本质交叉下限
   的逐板 gap 表。已完成 6/20（vis 25–65），完成态待补。
-- **下卡**：①**确定性定点修复**（tie-break+浮点临界审查，n>10
-  双腿扩面验证——非确定性直接威胁 grade 语义与 DETERMINISM 铁律
-  在 n>10 的可信度）；②credit cv 门（planarT 候选 cv 0.51 的均
+- **★补注（同日上午，确定性缺口修正为虚惊+真根因定位）**：
+  credit 跨进程双跑（det-check-1/2）**LAYOUT-IDENTICAL、五元组逐
+  位一致**——运行时非确定性**排除**。smoke 版（全零五元组/
+  certified_b）与扩跑版差异实为**代码版本差**：smoke 跑在量化前
+  的 planar_t（cap1900/无左缘量化），现版加了左缘 24 量化+y 2px
+  量化。真根因=**量化的锚副作用**：credit->invest 两端点脱出 16
+  标准锚集容差（anchor_standard_violations=2，0.75px 门）→ 卫生
+  门 anchors_standard false → uncertified。**三重口径脱节显形**：
+  比较器按 delivered 五元组选了 planarT（(0,0,0,1,1) 优于 chal
+  (0,0,0,5,3)），grade 层却因锚标准门降 certified_b→uncertified
+  ——「采纳判据不含 grade 位」是 #21 诚实项③的具体化。**下卡①
+  改写=量化-锚兼容设计**（候选产出时验证 anchor_standard 可满足
+  性，或量化网格与 16 锚系对齐）+ **比较器 grade 感知**（采纳前
+  置 grade 非降级检查）双管；确定性结论修正：planarT 链跨进程确
+  定（n>10 双腿扩面仍留 1b-c——本例证明 real face 的真实漂移源
+  是代码版本变更，非运行时）。
+- **下卡**：①**量化-锚兼容 + 比较器 grade 感知**（见补注，替代
+  原「确定性定点修复」）；②credit cv 门（planarT 候选 cv 0.51 的均
   匀化：手排先例=「对齐≠等距」，cv 门对 planarT 形态的适配度待
   裁定——登记 #18 五条设计律框架内评审）；③uncertified 5 dense
   板的真交叉残余归因（本质 vs 排布，#17 见证口径）；④n30 普查
