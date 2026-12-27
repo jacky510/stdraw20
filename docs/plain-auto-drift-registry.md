@@ -1092,3 +1092,17 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   诊断后 C1/C2 二选一）；②比较器卡第二张（coincidence 缺位+
   fan 勘误+floor 元组派生重构）；③credit cv 门适配裁定；④21-30
   档预算设计（n30 census 数据）。
+
+- **★#23 补注 2（同日深夜，量化-锚兼容卡 Q1 破案）**：credit ast
+  违规根因**三步定位**（diag-credit-stderr）：①anchor_snap 全部成
+  功（50 端点 snapped 无 unplaceable，25 边无平行边）——snap 失
+  败假说否定；②违规端点 (1176,633)/(840,600) 距最近 16 锚 8.54/
+  6px ≫ 0.75px 容差（cardH=44，锚 y 线 630/646.8/652/657.4 均
+  不命中）；③credit->invest 路由 npoints=2 style=line **直连**
+  ——端点为 router 自选非锚位置。结合 H6 教训（交付独占阶段）：
+  **ast 交付层分叉机理=交付链某 pass（joint_reroute/直连路径选
+  择）生成非锚端点路由，评估链无此行为**。受影响面=任何被直连重
+  排的 adopted 边（不止 credit）。C 方案重排：C3'（交付链 cert 前
+  ast 守卫：违规边首尾点吸最近锚+复验不升 press/visual）升级为主
+  方案；C1 降级参考；C2 作废（量化非触发器）。实现留待交付链完
+  整考古后（深夜不动主交付链——风险>收益）。
