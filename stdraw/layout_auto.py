@@ -7167,6 +7167,17 @@ def layout(graph, config: AutoConfig = None, linestyle: str = "straight",
                     "before": _hotspot[0], "after": _hotspot[1]}
             print("[stdraw] visual hotspot reroute: %d -> %d crossing(s)"
                   % _hotspot)
+        # C3' (registry #23 fix-up 2, 2026-12-27 night): the hotspot
+        # reroute moves edges onto candidates whose endpoints may sit
+        # off the 16-anchor set (anchor_snap has already run inside the
+        # repair chain) -- the hint/manual path re-guarantees membership
+        # in the P3 face-slot pass below, but the ENGINE path (measured:
+        # an adopted planarT winner on credit delivered credit->invest
+        # 8.54px off its nearest anchor against the 0.75px gate ->
+        # anchors_standard floor broken -> certified_b demoted) had no
+        # equivalent.  Re-snap is a no-op for already-anchored endpoints.
+        if _rerouted:
+            router.anchor_snap(routes)
     # P3-0 (GLM-5.4 verdict 2026-12-16 §3.2, jacky GO): face-slot
     # allocation + anchor-membership guarantee -- hint/manual path ONLY.
     # Runs AFTER the hotspot reroute: the hotspot moves edges onto
