@@ -1033,3 +1033,62 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   裁定——登记 #18 五条设计律框架内评审）；③uncertified 5 dense
   板的真交叉残余归因（本质 vs 排布，#17 见证口径）；④n30 普查
   收尾与 21-30 档预算设计。
+
+## 登记 #23 · 比较器六元组扩位（ast 入硬门区）：独立评审+验证链全绿+real30 零改判（2026-12-27 下午，01d4e9d）
+
+- **承接**：#22 补注下卡①的比较器半；owner 授权推进链+ZCode Cron/
+  OffPeak 自动化护航（stdraw20-proactive-reporting 纠偏落库）。
+- **独立评审（stdraw-verdict-reviewer 新鲜实例）**：**有保留通
+  过**。P0=3894 行 `_f[0][3]` 第二处位置索引漏迁移（会静默禁用
+  planarized/fary arm——world-mini winner=planarized:0 certified
+  _b 实证风险）；P1=credit 预期下修（B 救不了 credit，真解药=
+  量化-锚兼容在交付侧）；P2=ast 计数口径（元组惯例）+两新盲区。
+- **实现（01d4e9d，+12/-2）**：`_measure` 返回六元组 (press,
+  anchorV, clr, **ast**, visual, fan)——ast=anchor_standard_
+  violations 插 clr 与 vis 之间（grade 阶梯地板门 metrics.py:970
+  floor_ok 含 anchors_standard，必居连续量前）；索引迁移两处=
+  3842 `_def[3]>2`→`[4]>2` + 3894 `_f[0][3]`→`[0][4]`；grep
+  `_f\[0\]\[3\]|_def\[3\]` 零命中收口。n≤10 板不走 portfolio（结
+  构零扰动）。
+- **四板验证 smoke**：world-mini **certified_b 保持+winner=
+  planarized:0**（P0 修复实锤）；platform winner=fary:0（arm 活）；
+  climate **best 保持**；credit 仍 uncertified——**ast 在交付层
+  分叉**（finalist 评估 ast=0，gate_repair 后交付画面 ast_std=2，
+  评估≠交付 H6 同款）→ 量化-锚兼容卡必要性坐实（设计稿已备
+  w0/dbg4/v21-s2-planart/reg23-draft/quant-anchor-card-design.md，
+  Q1 ast 分叉层定位/Q2 锚 snap 失败机理/Q3 credit 特异性三问）。
+- **验证链全绿**：43×2 双跑 sweep43-postast vs postc0c641e =
+  DETERMINISM OK + **DRIFT 0 figures**；pytest 411 passed/1
+  skipped + test_scalability wall-clock FAIL→**quiet 复跑 PASS
+  540s=环境 CPU 竞争归因闭环**（Hermes runner 常驻+负载，上次
+  31:36 vs 本轮 57:39 同款教训）；**real30-v2 全量重扫（7996s）
+  = 零改判**——grade 分布 best 15/certified_b 9/uncertified 6
+  与 30 板 grade+visual 全同 #22 基线，ast 扩位为纯防御性补齐，
+  **11-20 档 80% ≥certified_b 在新代码下稳定复现**。
+- **#18 律 1 补注**：「flag 位（0/1 化）」应读作「卫生维排前、
+  违约一票否决」；元组惯例=计数（press/anchorV 先例，ast 同款
+  ——双破局选更可修复画布，信息量更大）。
+- **两新盲区（下一张比较器卡素材）**：①lines_no_coincidence 是
+  地板门（metrics.py:970）但不在比较元组任何位——含 coincident
+  对的 finalist 仍会被采纳后降级（credit 同款脱节）；②certified
+  _b 的 fan=0 要求只存在于注释（metrics.py:897-901），阶梯代码
+  band1_ok=visual≤2（:971/:1044）无 fan 项——注释与代码不符，
+  登记勘误。
+- **评审架构预警**：三次实锤（credit ast 脱锚/coincidence 缺位/
+  fan 注释不符）指向「手挑 metrics 投影」架构会持续与 grade 阶
+  梯脱节——下一卡方向=floor 元组直接从 certificate gates 字典
+  派生（单一事实源）+namedtuple 消灭位置索引类 bug。
+- **OR-Tools 深挖路线备忘（owner 15:16 立项）**：ortools 9.15
+  已是核心依赖非新增；路线一=③′行指派/layering 重搜索全局
+  CP-SAT 建模（行分配×行内序×交叉线性化，验收=random-n10 不增
+  +至少一板 proven 改善，预算 ~4h）；路线二=21-30 档 certified
+  _c proven bound 试点（i00 单板探墙 ~40min，爆墙降级 layered
+  形态内 proven）；随本条后规划提案提交。备忘全文
+  w0/dbg4/v21-s2-planart/reg23-draft/ortools-cpsat-roadmap.md。
+- **在途**：n30-v2 20 板普查（护栏启动器 offpeak_n30_guarded.sh
+  三条件齐自动启动，产出 sweep-n30-v2/ + n30-census.md——21-30
+  档逐板 delivered vs Kuratowski 下限 gap 表；OffPeak 队列形态）。
+- **下卡**：①量化-锚兼容卡（按 quant-anchor-card-design.md 三问
+  诊断后 C1/C2 二选一）；②比较器卡第二张（coincidence 缺位+
+  fan 勘误+floor 元组派生重构）；③credit cv 门适配裁定；④21-30
+  档预算设计（n30 census 数据）。
