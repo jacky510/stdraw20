@@ -1106,3 +1106,42 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   ast 守卫：违规边首尾点吸最近锚+复验不升 press/visual）升级为主
   方案；C1 降级参考；C2 作废（量化非触发器）。实现留待交付链完
   整考古后（深夜不动主交付链——风险>收益）。
+
+## 登记 #24 · 量化-锚兼容卡收口：ast 交付层分叉修复，credit 回 certified_b（2026-12-28 凌晨，797b2cc）
+
+- **承接**：#23 补注 2（Q1 破案）下卡 C3'；owner 23:07 睡觉授权
+  「接管，全力推进」（夜班 #2）。
+- **Q1 完整破案（两轮插桩二分+注释考古）**：credit ast 违规产生
+  者=**`_visual_hotspot_reroute`**——它把交叉边移到「端点脱出 16
+  锚集」的候选上（anchor_snap 在 repair 链内已跑，重排后不再有
+  吸附机会）；Router 8 方法插桩 25 事件零 BAD（违规路由不经重排
+  方法）+`_repair_chain` 输出 hook 全正常（分叉在链后）+代码注释
+  原话即同款警告（「anchors_standard broke (certified_b ->
+  uncertified)…the hotspot moves edges onto candidates whose
+  endpoints may sit off the 16-anchor set」）——**hint/manual 路
+  径有 P3 face-slot membership 再保证，engine 路径漏配**。
+- **C3' 实现（797b2cc，+11 行）**：hotspot 重排触发后
+  `router.anchor_snap(routes)` 幂等再吸附（已锚端点 no-op；脱锚
+  端点被 joint 选择算法重吸至 16 锚，occupancy 防共点）。
+- **验证全绿**：四板——**credit certified_b 回归**（ast_std 2→0、
+  vis 0/press 0/snap24 0.933；hotspot reroute 1→0 实际触发）+
+  climate best 保持 + world-mini certified_b 保持 + platform
+  uncertified 保持但 ast 维度归零（其 uncertified=crossings 门非
+  ast）；43×2 双跑 sweep43-postc3 vs postast = DETERMINISM OK +
+  DRIFT 0（n≤10 零触发第三次兑现）；pytest **412 passed/1
+  skipped**（51:38，test_scalability 本轮直接 PASS——空载
+  wall-clock 达标，环境归因再获旁证）。
+- **意义**：①11-20 档收官条件达成——credit（n=15 dense）回
+  certified_b 后，real face certified_b 及以上=**25/30（83%）**
+  且 uncertified 6 板中 1 板已消除；②「评估≠交付」ast 位实例全
+  部修复（守卫对全部 dense adopted 板生效，非 credit 特例）；
+  ③量化-锚兼容卡主问题关闭（设计稿 Q1-Q3 全答，C3' 落地）。
+- **诚实项**：①real30 全量重扫（credit 行+潜在 hotspot 触发板
+  复验）未跑——四板 smoke+双跑零 drift 已覆盖主风险，全量重扫
+  留 0.13.0 发版前；②hotspot 触发率低（本轮四板仅 credit 1 次
+  1→0），守卫代价近零但触发面数据待全量重扫补。
+- **下卡**：①0.13.0 发版评估（11-20 档收官：80%+达标、credit
+  回归、纯自动 best 样本 climate+education+startup-engine 等）；
+  ②21-30 档预算设计（n30-v2 census 判读+CP-SAT proven bound 试
+  点）；③比较器第二张卡（coincidence 缺位/fan 勘误/floor 派生）；
+  ④顽固板 4 板观察项。
