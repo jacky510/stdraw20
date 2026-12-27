@@ -3804,10 +3804,20 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                         _cert = certificate_auto(scene_from_auto(_v4),
                                                  layer="2D", graph=graph)
                         _m = _cert["metrics"]
+                        # SIX-tuple (registry #23, review-approved):
+                        # anchor_standard_violations joins the hard-gate
+                        # block between clr and visual -- it is a floor
+                        # gate of the grade ladder (metrics floor_ok) and
+                        # its omission let a finalist win the delivered
+                        # comparison while the grade layer demoted the
+                        # board (credit: certified_b -> uncertified).
+                        # Count caliber, same as [0]/[1] (a double-broken
+                        # tie picks the more repairable canvas).
                         return (_m["box_press_1px"],
                                 _m["anchor_violations"],
                                 0 if _cert["gates"].get(
                                     "edge_box_clear_ge_16") else 1,
+                                _m["anchor_standard_violations"],
                                 _m["visual_crossings"],
                                 _m["fan_visual_crossings"])
                     _def = _measure(_r, _rt)
@@ -3839,7 +3849,7 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                     # scalability probe +350s vs the pre-arm engine, 738s
                     # vs 389s, without any correctness change).
                     if (len(core) <= 10 and
-                            (_def[0] or _def[1] or _def[2] or _def[3] > 2)):
+                            (_def[0] or _def[1] or _def[2] or _def[4] > 2)):
                         try:
                             _rq2 = Router(
                                 {v: (_p2[v], _y2[v], widths[v], card_h)
@@ -3891,7 +3901,7 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                     # planarized canvas (measured: water-energy +2,
                     # credit +4, emergency +1 on the quick probe) loses
                     # and costs nothing but its own pipeline.
-                    _lay_vis = min((_f[0][3] for _f in _finalists
+                    _lay_vis = min((_f[0][4] for _f in _finalists
                                     if _f[1].startswith("layered")),
                                    default=99)
                     if _dense_profile and _finalists and _lay_vis > 2:
