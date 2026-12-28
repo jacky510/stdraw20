@@ -5770,6 +5770,24 @@ def _coincide_resolve_pass(router, routes, edges, clearance, skip=(),
                 break
         if not improved:
             break
+    # tier-2 (three-way consult synthesis, registry #26 follow-up):
+    # closure joint rerouting for pairs the single-edge sweeps could
+    # not resolve -- rip up a small mutually-coupled closure together,
+    # regenerate candidates in the closure-removed environment, select
+    # one candidate per edge jointly (see _coincide_closure_solve).
+    if os.environ.get("STDRAW_CR_CLOSURE", "1") != "0":
+        for _cround in range(4):
+            _remain = _count_pairs(dpts)
+            if not _remain:
+                break
+            _seed = sorted(_remain, key=lambda t: (-t[2], t[0], t[1]))[0]
+            if not _coincide_closure_solve(router, routes, edges,
+                                           clearance,
+                                           (_seed[0], _seed[1]),
+                                           dpts, dorder, skip, cross_cap,
+                                           (_dpoints, _count_pairs,
+                                            _dcross, _CONS)):
+                break
     after = len(_count_pairs(dpts))
     if os.environ.get("STDRAW_CR_DEBUG"):
         _cs = sum(p_[0] + p_[1] for _r in routes.values()
@@ -5779,6 +5797,271 @@ def _coincide_resolve_pass(router, routes, edges, clearance, skip=(),
     if from_meta is not None and after != total0:
         from_meta["coincide_resolve"] = {"before": total0, "after": after}
     return (total0, after)
+
+
+def _coincide_closure_solve(router, routes, edges, clearance, seed_pair,
+                            dpts, dorder, skip, cross_cap, helpers):
+    """Closure joint rerouting (stdraw20 registry #26 follow-up, three-way
+    consult synthesis 2026-12-28/29): the single-edge sweeps leave
+    entangled residuals (fixing pair A creates pair B; every pool
+    candidate for either edge fails the global-gain gate alone) -- the
+    remedy from the consult is a SMALL closure of mutually-coupled
+    edges rip-up'd TOGETHER, candidates regenerated in the
+    closure-removed environment (cooperative solutions become visible),
+    then one candidate per edge selected jointly with pairwise conflict
+    exclusions (small ILP; exact enumeration for 2-edge closures).
+
+    Non-negotiable hard constraints stay hard: press / clearance /
+    anchor-set membership / delivered-precision departure angles are
+    gated per candidate BEFORE selection; endpoints are always on the
+    16-anchor set (AOFF involvement 0.714, 7x the average -- off-set
+    landings are themselves coincidence-prone, anchor-offset ladders
+    are dropped).  Search-state violations never reach delivery: the
+    chosen combination is re-verified against the full canvas (global
+    conservative pair count + crossing budget) and only then committed;
+    otherwise the immutable incumbent (pre-closure routes) is restored.
+
+    Returns True when a strictly-better joint solution was committed.
+    """
+    (_dpoints, _count_pairs, _dcross, _CONS) = helpers
+    from .routing import (ANCHOR_MIN_DEG, COINCIDE_THR, VG_PAD,
+                          dist_point_rect)
+    from .anchors import standard_anchors as _std_anchors
+    from .metrics import _anchor_tangent_angle
+    from . import visibility as _vis
+
+    def _angle_ok(a_v, b_v, pts_d):
+        for _v, _p0, _p1 in ((a_v, pts_d[0], pts_d[1]),
+                             (b_v, pts_d[-1], pts_d[-2])):
+            _dx, _dy = _p1[0] - _p0[0], _p1[1] - _p0[1]
+            _n = math.hypot(_dx, _dy)
+            if _n < 1e-9:
+                return False
+            _cx, _cy, _hw, _hh = router.N[_v]
+            _ang = _anchor_tangent_angle(
+                {"x": _cx, "y": _cy, "w": _hw * 2.0, "h": _hh * 2.0},
+                _p0, (_dx / _n, _dy / _n))
+            if _ang < ANCHOR_MIN_DEG:
+                return False
+        return True
+
+    # -- closure construction: seed + shared-endpoint neighbours +
+    #    currently-coincident partners, cap 6, frozen/mutual excluded
+    closure = [seed_pair[0], seed_pair[1]]
+
+    def _admit(j):
+        if len(closure) >= 6 or j in closure or j in skip:
+            return
+        x, y = edges[j]
+        if (min(x, y), max(x, y)) in router.mutual:
+            return
+        closure.append(j)
+
+    nodes_in = set()
+    for _i in list(closure):
+        nodes_in.update(edges[_i])
+    for j in sorted(routes):
+        if j in closure or j in skip:
+            continue
+        if nodes_in & set(edges[j]):
+            _admit(j)
+    for (x, y, _s) in _count_pairs(dpts):
+        if x in closure or y in closure:
+            _admit(x)
+            _admit(y)
+
+    # -- environment (everything that is NOT moving)
+    env = [j for j in routes if j not in closure]
+    env_set = set(env)
+    base_env = {}
+    dbox_env = {}
+    occ_env = {}
+    for j in env:
+        pts_j = routes[j]["points"]
+        segs_j = list(zip(pts_j[:-1], pts_j[1:]))
+        base_env[j] = (segs_j, [(min(p[0], q[0]), min(p[1], q[1]),
+                                 max(p[0], q[0]), max(p[1], q[1]))
+                                for p, q in segs_j])
+        dj = dpts[j]
+        dbox_env[j] = (min(p[0] for p in dj), min(p[1] for p in dj),
+                       max(p[0] for p in dj), max(p[1] for p in dj))
+        occ_env.setdefault(edges[j][0], []).append(pts_j[0])
+        occ_env.setdefault(edges[j][1], []).append(pts_j[-1])
+
+    c_vg = router.cl + VG_PAD
+    K = 8
+    short = {}
+    incumbent = {}
+    for e in closure:
+        a, b = edges[e]
+        incumbent[e] = routes[e]
+        A = [(p[1], p[2]) for p in _std_anchors(*router.N[a])]
+        B = [(p[1], p[2]) for p in _std_anchors(*router.N[b])]
+        # obstacle set excludes the edge's own two boxes (same caliber
+        # as routing._reroute_candidates -- the endpoints sit ON those
+        # boxes' anchors)
+        rects = [n for v, n in router.N.items() if v not in (a, b)]
+        cands = []
+        seen = set()
+        for sa in A:
+            for sb in B:
+                route = _vis.plan_route(sa, sb, rects, c_vg)
+                if not route:
+                    continue
+                key = tuple(map(tuple, route["dense"]))
+                if key in seen:
+                    continue
+                seen.add(key)
+                cands.append(("vg", route["dense"], sa, sb, route))
+        # the keep-current option participates as a candidate too (the
+        # joint solution may legitimately move only SOME closure edges)
+        entries = []
+        for _c in cands:
+            sc, info = router._evaluate(_c, a, b, base_env, None)
+            if info is None or info.get("press", 0):
+                continue
+            if info is routes[e] or info.get("points") == \
+                    routes[e]["points"]:
+                continue
+            mc = info.get("min_clear")
+            if mc is not None and mc < clearance - 1e-6:
+                continue
+            if min(info.get("ang_a", 0.0), info.get("ang_b", 0.0)) \
+                    < ANCHOR_MIN_DEG:
+                continue
+            pts_n = info["points"]
+            pts_d = _dpoints(pts_n)
+            bad_occ = False
+            for _v, _p in ((a, pts_d[0]), (b, pts_d[-1])):
+                _cx, _cy, _hw, _hh = router.N[_v]
+                if dist_point_rect(_p[0], _p[1], _cx - _hw, _cy - _hh,
+                                   _cx + _hw, _cy + _hh) > 8.0:
+                    bad_occ = True
+                    break
+                if any(abs(_p[0] - q[0]) < COINCIDE_THR
+                       and abs(_p[1] - q[1]) < COINCIDE_THR
+                       for q in occ_env.get(_v, ())):
+                    bad_occ = True
+                    break
+            if bad_occ or not _angle_ok(a, b, pts_d):
+                continue
+            cnt_env = 0
+            span_env = 0.0
+            nl = min(p[0] for p in pts_d)
+            nt = min(p[1] for p in pts_d)
+            nh = max(p[0] for p in pts_d)
+            nb = max(p[1] for p in pts_d)
+            for j, (jl, jt, jh, jb) in dbox_env.items():
+                if (jl - nh > COINCIDE_THR or nl - jh > COINCIDE_THR
+                        or jt - nb > COINCIDE_THR or nt - jb > COINCIDE_THR):
+                    continue
+                s_ij = router._pair_coincide_span(pts_d, dpts[j])
+                if s_ij > _CONS:
+                    cnt_env += 1
+                    span_env += s_ij
+            L = sum(math.dist(p, q) for p, q in zip(pts_d[:-1], pts_d[1:]))
+            entries.append((cnt_env, span_env, L, sc, info, pts_d))
+        entries.sort(key=lambda t: (t[0], t[1], t[2], t[3]))
+        short[e] = entries[:K]
+
+    # -- keep option per edge (incumbent route against the environment)
+    keep_opts = {}
+    for e in closure:
+        keep = incumbent[e]
+        pts_d = _dpoints(keep["points"])
+        a, b = edges[e]
+        cnt_env = 0
+        span_env = 0.0
+        nl = min(p[0] for p in pts_d)
+        nt = min(p[1] for p in pts_d)
+        nh = max(p[0] for p in pts_d)
+        nb = max(p[1] for p in pts_d)
+        for j, (jl, jt, jh, jb) in dbox_env.items():
+            if (jl - nh > COINCIDE_THR or nl - jh > COINCIDE_THR
+                    or jt - nb > COINCIDE_THR or nt - jb > COINCIDE_THR):
+                continue
+            s_ij = router._pair_coincide_span(pts_d, dpts[j])
+            if s_ij > _CONS:
+                cnt_env += 1
+                span_env += s_ij
+        keep_opts[e] = (cnt_env, span_env, keep, pts_d)
+
+    # -- pairwise internal compatibility between shortlists
+    def _compat(e1, r1, e2, r2):
+        if e1 == e2:
+            return False
+        pts1, pts2 = r1, r2
+        d1 = (min(p[0] for p in pts1), min(p[1] for p in pts1),
+              max(p[0] for p in pts1), max(p[1] for p in pts1))
+        d2 = (min(p[0] for p in pts2), min(p[1] for p in pts2),
+              max(p[0] for p in pts2), max(p[1] for p in pts2))
+        if (d2[0] - d1[2] > COINCIDE_THR or d1[0] - d2[2] > COINCIDE_THR
+                or d2[1] - d1[3] > COINCIDE_THR or d1[1] - d2[3] > COINCIDE_THR):
+            return True
+        return router._pair_coincide_span(pts1, pts2) <= _CONS
+
+    # -- joint selection: exact enumeration for 2-edge closures,
+    #    deterministic greedy otherwise (CP-SAT upgrade deferred until
+    #    a 3+-edge closure actually resists the greedy)
+    order = list(closure)
+    if len(order) == 2:
+        e1, e2 = order
+        best = None
+        for c1 in short[e1] + [(keep_opts[e1][0], keep_opts[e1][1], 0.0,
+                                0, keep_opts[e1][2], keep_opts[e1][3])]:
+            for c2 in short[e2] + [(keep_opts[e2][0], keep_opts[e2][1],
+                                    0.0, 0, keep_opts[e2][2],
+                                    keep_opts[e2][3])]:
+                if not _compat(e1, c1[5], e2, c2[5]):
+                    continue
+                key = (c1[0] + c2[0], c1[1] + c2[1], c1[2] + c2[2])
+                if best is None or key < best[0]:
+                    best = (key, {e1: c1, e2: c2})
+        chosen = best[1] if best is not None else None
+    else:
+        chosen = {}
+        for e in order:
+            entries = short[e] + [(keep_opts[e][0], keep_opts[e][1], 0.0,
+                                   0, keep_opts[e][2], keep_opts[e][3])]
+            pick = None
+            for c in entries:
+                if all(_compat(e, c[5], e2, chosen[e2][5])
+                       for e2 in chosen):
+                    pick = c
+                    break
+            if pick is None:
+                chosen = None
+                break
+            chosen[e] = pick
+        if not chosen:
+            chosen = None
+
+    if chosen is None:
+        print("[stdraw] coincide closure: seed %s->%s || %s->%s -- no "
+              "conflict-free combination in the closure pools"
+              % (edges[seed_pair[0]][0], edges[seed_pair[0]][1],
+                 edges[seed_pair[1]][0], edges[seed_pair[1]][1]))
+        return False
+
+    # -- deliver-verification and commit (immutable incumbent otherwise)
+    trial_d = dict(dpts)
+    for e, c in chosen.items():
+        trial_d[e] = c[5]
+    _pre = len(_count_pairs(dpts))
+    _post = len(_count_pairs(trial_d))
+    if _post >= _pre:
+        return False
+    if _dcross(trial_d) > cross_cap:
+        return False
+    for e, c in chosen.items():
+        routes[e] = c[4]
+        dpts[e] = _dpoints(routes[e]["points"])
+    print("[stdraw] coincide closure: seed %s->%s || %s->%s -- %d edges "
+          "joint, %d -> %d pair(s)"
+          % (edges[seed_pair[0]][0], edges[seed_pair[0]][1],
+             edges[seed_pair[1]][0], edges[seed_pair[1]][1],
+             len(chosen), _pre, _post))
+    return True
 
 
 def _p3_face_slot_pass(nodes_px, widths, card_h, edges, routes, router,
