@@ -4,7 +4,36 @@ Notable user-visible changes to **stdraw**. Entries before 0.8.0 are not
 reproduced here; the engineering version history lives in
 [AGENTS.md](AGENTS.md) ("Version" section) — pointer, not a copy.
 
-## 0.12.0 — unreleased (the stdraw20 v2.1 S1 line)
+## 0.13.0 — unreleased (planarity-native candidates + manual portfolio, the 11..20 tier closing)
+
+- **planarT candidate family** (`--autov2` default path): combinatorial
+  embedding (nx PlanarEmbed, all outer-face trials) x Tutte
+  straight-line construction with a three-stage rescue chain (outer-ring
+  jitter / asymmetric edge weights / twin-vertex micro-separation) plus
+  radial block assembly for cut-vertex and disconnected boards - 36 of
+  40 planar boards hold a proven zero-crossing straight embedding;
+  adopted winners carry the full delivery chain (anchors=null caliber,
+  engine-chosen anchors beat geometrically inferred ones).
+- **--portfolio-manual**: hand-calibrated layouts join the n>10
+  portfolio as delivered-caliber finalists (strict adoption, ties keep
+  layered; user-authority anchor annotations travel through).
+- **Certificate diagnostics**: non-planar boards now carry a
+  Kuratowski subdivision witness (K5/K3,3 kind by branch-degree
+  signature) with an honest note separating essential crossings from
+  layout crossings; 43-board census: 39 planar / 4 non-planar.
+- **Comparator six-tuple**: anchor-standard violations join the
+  hard-gate block of the delivered-defect tuple (floor gate was
+  previously invisible to adoption - measured: a finalist won the
+  comparison while the grade layer demoted the board).
+- **Hotspot reroute anchor re-guarantee**: after a visual hotspot
+  reroute the router re-snaps endpoints (idempotent), fixing the
+  evaluate-vs-deliver ast divergence (measured: credit certified_b
+  restored).
+- **Tier status**: 11..20 at 25/30 (83%) certified_b-or-better
+  (climate best = first pure-automatic zero-crossing best of the
+  tier); 43/43 determinism, 412 tests green.
+
+## 0.12.0 — 2026-12-26 (the stdraw20 v2.1 S1 line)$
 
 First release cut on the **stdraw20** line (repo renamed from stdraw;
 development continues on the `table-veto` branch against the registered

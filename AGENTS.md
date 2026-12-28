@@ -444,11 +444,11 @@ will be updated with the integration method.
 
 ## Version
 
-Current **0.12.0** (`stdraw.__version__`, consistent with `pyproject.toml`).
+Current **0.13.0** (`stdraw.__version__`, consistent with `pyproject.toml`).
 The DSL is a v0.1 draft; backward-compatible upgrades will bump in sync with
 the spec documents.  Version line is **independent of upstream stdraw**.
 Numbering decision (owner 2026-12-20): the PUBLIC release line continues
-0.11.0 -> 0.12.0; the 2026-12-09 1.0.0 cut (the 30-graph reference corpus
+0.11.0 -> 0.12.0 -> 0.13.0; the 2026-12-09 1.0.0 cut (the 30-graph reference corpus
 fully delivered, BEST 23 + certified_b 7, zero uncertified) remains an
 internal milestone and was never published as a tag/release.  0.8.0-era
 archives are a separate era.
