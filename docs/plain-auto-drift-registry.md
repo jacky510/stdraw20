@@ -1145,3 +1145,45 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   ②21-30 档预算设计（n30-v2 census 判读+CP-SAT proven bound 试
   点）；③比较器第二张卡（coincidence 缺位/fan 勘误/floor 派生）；
   ④顽固板 4 板观察项。
+
+## 登记 #25 · 21-30 档开题：n30 census 全量 + proven 试点探墙 + coincidence 主阻塞定位（2026-12-28 中午，owner「按你推荐做」授权）
+
+- **承接**：#24 下卡②④；0.13.0 发版闭口卡先行落地（19843a4，
+  五面版本位+CHANGELOG 0.13.0 段+docs-consistency gate 过，0.13.0
+  标 unreleased 待 owner cut release）。
+- **n30 census 全量（20 板，sweep-n30-v2，16220s）**：grade=
+  **certified_c 6 / uncertified 14**；vis 分布 9–72（中位 24：
+  9/9/12/15/15/17/19/21/22/23/24/24/25/33/38/40/48/61/65/72）；
+  press 全 0；planarT 全部诚实退让（20 板全非平面，与 manifest
+  一致）。60% 目标（12/20）现状 30%，差 6 板。
+- **CP-SAT proven bound 试点探墙（probe_n30_bound.py，300s
+  budget，n30-i00 交付行分配复现）**：模型 FEASIBLE（未 optimal）
+  obj=1007（纯长度项）、**bound=0.0 无效**——**保守交叉口径在
+  n30 退化为 0 项**（row-interval 枚举的「区间重叠≥1 行」条件在
+  5 行多跨度结构下看不到真实交叉：交付 vis=15 vs 模型 0）。**结
+  论=proven bound 路线对 21-30 档不可用**（精确几何交叉线性化变
+  量爆炸）；21-30 档改实证口径（census 分布为基线）。40 分钟探
+  墙避免数天弯路——试点目的达成。副产物：③′全局 CP-SAT 的真需
+  求确认（行内 x 优化 300s 即 FEASIBLE，行分配自由度未挖——真解
+  法是把行指派纳入变量，大卡）。
+- **挂门分布（14 uncertified 板）**：**全部 14 板挂 lines_no_
+  coincidence**（floor 组成，metrics.py:970 floor_ok=press0∧clr
+  ∧anchors_standard∧coincidence）——**21-30 档主阻塞**；7 板另
+  有 anchors_standard（i01–i06 密集——**ast 第二来源实证**：非
+  hotspot 路径，dense 板另需诊断）；i03/i11 重灾多门（snap 崩+
+  min_gap+cv）；i13 edge_box_clear 违规。
+- **预算（21-30 档 60%）**：①**主攻卡=lines_no_coincidence 消
+  除**（dense 特化：fan_slot_reorder/swap 已在 n>10 存在仍不够，
+  需边分离 pass 或 edgerules 扩面；floor 过则 certified_c 直达
+  ——vis 窗外合法，**一卡可能达成 60%**，预算 ~1 天大卡）；②
+  ast 第二来源诊断（~2h）；③近档板（vis≤24 的 6 uncertified 板
+  ）逐板 polish；④i03/i11 重灾板排后。
+- **诚实项**：①census 22:12 进程终止事故（删 OffPeak 连坐，与
+  census 无因果的护栏 shell 存活被殃及的判定待复核）——断点续
+  跑恢复（--skip-existing 新增，i00–i06 保存板复用）；②rowY 反
+  推行分配在试点中出现 1 空行（匹配算法粗糙，不影响探墙结论）；
+  ③vis 分布含本质交叉（全非平面 K3,3）+排布交叉混算，certified
+  _c 的「disclosed crossings」语义披露待 21-30 档口径细化。
+- **下卡**：①coincidence 主攻卡（21-30 档 60% 的单点杠杆，先诊
+  断 coincidence 形态：哪些边对重合/重合长度/行道占用率）；
+  ②ast 第二来源；③0.13.0 release cut（owner 动作）。
