@@ -1229,3 +1229,85 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   不动（检出正当）。四板 smoke 与双跑/pytest 均未受影响（全部
   改动已回滚）。21-30 档 60% 路径依赖此卡的下一轮主攻——需 fresh
   头脑重新设计（连续三轮负结果后不宜夜战续攻）。
+## 登记 #26 · 共道消解卡第一轮：R1 pass 落地 + 机制狩猎 15 轮 + i09
+## certified_c 首板 + 三方咨询收敛闭包联合重路由（2026-12-28/29）
+
+- **承接**：#25 下卡①（owner「按你推荐做」授权主攻预算 ~1 天）。
+- **设计**：`_coincide_resolve_pass`（layout_auto 交付段，hotspot+C3'
+  之后；下游 table veto 已核 LNC-safe）。骨架=_visual_hotspot_reroute
+  模板：证书口径全局 (对数,span) 词典序验收 + 残对 span 降序固定序 +
+  单动/sweep（max 12）+ 板级 cross 预算 2 + press/clr/锚角/floor 元组
+  硬门。口径零改动（COINCIDE_THR/SPAN/metrics 全部原样）。
+- **机制狩猎（R1-R15，七修七守卫）**：
+  ①int/list 误用崩（final_crossing_pairs 返 int）；②bbox 预过滤缺失
+  （慢 2 个量级）；③M2-A 快照重取条件纳入 _cr_changed（同款先例在
+  登记册：「routing theory 9 vs geometric recheck 7」）；④交付精度
+  角度门（float 20.1°→交付 18.4° 漂移；_anchor_tangent_angle 的
+  node["x"]=盒中心）；⑤noop 守卫（候选=基线路线自身的幻影消除；
+  A/B 差=viewBox 平移量的时间线破案）；⑥端点归属守卫（>8px 远离
+  自身卡盒的池垃圾拒）；⑦保守对阈值 4px=SPAN-4（擦边对平移+取整
+  翻转采样归属：pass 0 对 vs 证书 12/16px 实证）→ pass 声称的消除
+  交付后不可能超门。另：分档 fallback（n>20 允非锚端点）、交付链
+  落点钉死、kill-switch=STDRAW_COINCIDE_RESOLVE。
+- **实证结果（诚实口径，六纯板全景）**：i09 LNC 1→0 →
+  **certified_c（21-30 档首板升级）**，pass 零开销（1091s vs
+  1094s）；i12 5→2、i14 4→1、i15 4→2、i17 2→1、i18 2→1——
+  **18 对→7 对，零板恶化**；n30 现状 certified_c 6→**7/20（35%）**。
+  smooth/ast 除 i15 一处（cert_c floor 无关）全净；LNC=0 板字节
+  不变（结构性早退）。
+- **残对画像与根因**：7 残对=5 擦边（12-20px）+2 长对（304/124/
+  344px）；诊断计数器定位 press 主拒因（92-95/138，base 池 lane
+  穿卡）+vg 候选死于 gain（36/41=rip-up 纠缠：修 A 对制造 B 对，
+  i17 的 304px 即修复 24px 对时制造）。扩展 vg 偏移 ±24 无效
+  （124→138，press 仍锁）——单边杠杆到顶。
+- **三方咨询收敛（ChatGPT+WorkBuddy+本地数据）**：下一卡=**闭包
+  联合重路由**——2-6 边冲突闭包、闭包环境内重生成候选（关键增量：
+  现有候选对冻结基线生成看不见合作解）、CP-SAT 候选选择 ILP（每边
+  恰选一候选+成对冲突禁用，与已否定的 proven-bound 不冲突）、
+  交付投影共享函数统一计量（4px 边距降为次级偏好）、F/C 分治、
+  可达性三态实验、i17=判决板（不改 placement 不放松 press 目标
+  LNC=0）。press/锚/净距恒硬（穿卡不可协商）；不做 certified_c-；
+  60% 口径不动；placement=基线后条件触发分支（字节纪律天然保住）。
+  设计蓝图：reg26-draft/closure-joint-reroute-design.md。
+- **锚分布诊断（12-29 凌晨）**：n-g2 锚 involvement=0.224、ne=0.212
+  （共道热点=顶带金位锚，C 型实证）；**AOFF 端点 involvement=0.714
+  （均值 7 倍）**——离锚端点本身是共道高发点 → 闭包蓝图取消偏移锚
+  梯子，端点恒在 16 锚集。
+- **诚实项**：①「六板全清=60%」未达成（7/20=35%），残对解法已
+  从堆候选升级为闭包联合优化（三方收敛判断），判决实验=明日 i17；
+  ②i15 一处 smooth 违规（fallback 非锚端点，cert_c floor 无关，
+  与 AOFF 诊断同源——闭包版将回归全整洁端点）；③外部咨询
+  （ChatGPT/WorkBuddy）反馈已综合落册，Claude Code 限额未参与。
+- **下卡**：①闭包联合重路由（i17 判决实验→推广）；②边距误拒率
+  重放诊断；③若闭包+扩拓扑仍 infeasible → placement 局部修复分支
+  提请 owner；④43-face 双 leg 字节隔离结果回填本条。
+- **过夜验证批**（owner 选 A）：n30/real30 全量字节漂移核对
+  （cert_c/cert_b+ 板必须逐字节一致）+43-face stash 隔离双 leg+
+  quiet pytest——结果回填。
+
+
+- **★#26 补注（12-29 晨，过夜验证批四阶段全过）**：S1 n30 全量
+  （cr-n30-final）=**certified_c 9/20（45%）**——除六纯板外 i01/i11
+  亦升级（i11 基线 6 重门 3 长对 556-832px 全清）；i03/i13 3600s
+  超时（并行争用，7200s 重跑中，均非 cert_c 候补不影响计数）；
+  18 板 grade 零降级。S2 real30=25 cert_b+ 档位全保持零降级
+  （fisheries 残 1 对=锚点整洁约束诚实保留）。S1/S2 对 sweep-*-v2
+  基线的字节漂移=基线陈旧伪影（sweep-*-v2 产自 0.12.0 版本戳，
+  与现 0.13.0 头差异仅 engine_version 元数据，i00 抽查 edges/nodes
+  逐字节一致）。**S3 43-face stash 隔离=42/42 figure 我的代码 vs
+  干净 HEAD 逐字节一致**（growth-burden-10/random-n10-i06 亦一致
+  =pass 在其无改进候选，诚实不变更）——本卡字节安全性的决定性
+  证明。S4 quiet 全量 pytest **412 passed 1 skipped 全绿**
+  （含 test_scalability——空载通过坐实负载 flake 归因）。
+- **★#26 补注 2（12-29 凌晨，锚分布诊断）**：n-g2 锚 involvement
+  0.224 / ne 0.212=共道热点（顶带金位锚，C 型实证，非流量问题）；
+  **AOFF 端点 involvement 0.714（均值 7 倍）**=离锚端点本身是共道
+  高发点 → 闭包蓝图取消偏移锚梯子，端点恒在 16 锚集（多样性改从
+  锚组合+身体路径）。
+- **下卡（#26 终点交接）**：①闭包联合重路由（设计蓝图
+  reg26-draft/closure-joint-reroute-design.md，i17=判决实验：不改
+  placement 不放松 press 目标 LNC 1→0）；②边距误拒率重放诊断；
+  ③闭包+扩拓扑仍 infeasible → placement 局部修复分支提请 owner；
+  ④残对清单（7 对：i12 12/20px、i14 12px、i15 124/344px、
+  i17 304px、i18 12px）与外部咨询综合全文见
+  reg26-draft/external-consult.md 第五节。

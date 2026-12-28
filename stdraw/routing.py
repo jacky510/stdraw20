@@ -3625,6 +3625,11 @@ class Router:
         """
         occ = {}
         report = {"anchored": 0, "moved": 0, "failures": []}
+        import os as _os
+        if _os.environ.get("STDRAW_CR_DEBUG"):
+            _sum = sum(p[0] + p[1] for _r in routes.values()
+                       for p in _r["points"])
+            print("[stdraw] cr-debug: snap-enter canvas_sum=%.1f" % _sum)
         # ref-scrubbed: the mutual-lens joint pass runs FIRST -- the generic
         # per-endpoint pass would grab the nearest anchors for the lens ends
         # independently and break the mirror symmetry.  Its occupancy only
@@ -3901,6 +3906,11 @@ class Router:
         report["failures"] = sorted({(f["edge"], f["end"])
                                      for f in report["failures"]})
         report["failures"] = [{"edge": e, "end": n} for e, n in report["failures"]]
+        if _os.environ.get("STDRAW_CR_DEBUG"):
+            _sum = sum(p[0] + p[1] for _r in routes.values()
+                       for p in _r["points"])
+            print("[stdraw] cr-debug: snap-exit canvas_sum=%.1f "
+                  "moved=%d" % (_sum, report["moved"]))
         return report
 
     def fan_slot_swap(self, routes, frozen=()):

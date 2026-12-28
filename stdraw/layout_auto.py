@@ -5444,6 +5444,343 @@ def _visual_hotspot_reroute(router, routes, edges, clearance, skip=(),
     return (total0, total)
 
 
+def _coincide_resolve_pass(router, routes, edges, clearance, skip=(),
+                           max_sweeps=12, cross_budget=2, from_meta=None,
+                           allow_off_anchor=None):
+    """Certificate-caliber coincidence resolve (stdraw20 tier-21-30
+    attack card, 2026-12-28): eliminate line-line adherence pairs on
+    the final canvas -- the structural residual coincide_reroute's
+    per-edge greedy leaves behind in saturated corridors (registry #25
+    addendum 3: two adjacent boxes emitting same-direction parallel
+    runs through identical or identical-typed anchors; with the rows'
+    lanes full, no single-edge candidate is both span-decreasing and
+    crossing-neutral, so the sweep terminates with the pair intact).
+
+    Fresh acceptance caliber: candidates are enumerated per involved
+    edge but accepted against the GLOBAL certificate count -- the
+    (pair count, total adherence span) tuple must strictly improve
+    lexicographically, and crossings may regress up to cross_budget
+    router pairs cumulative.  Boards with a zero-crossing floor never
+    enter the pass at all (they have no adherence pairs), so the
+    certified_b+ face is byte-identical by construction.  Move set =
+    the full reroute pool per involved edge (base lanes + the 16-anchor
+    vg variants): changing either endpoint's anchor breaks the
+    collinearity of both measured forms (same-anchor fan-in, e.g. i17
+    N27 (-45,+19) double occupancy; same-typed-anchor x-aligned runs,
+    e.g. i15's (+11,-19) top-strip corridors).
+
+    Deterministic: worst-span-first pair order, fixed edge order within
+    the pair, pool order, best-candidate rule, one accepted move per
+    sweep (hotspot-pass budget discipline).  A canvas with zero pairs
+    returns byte-identical.  Returns (before, after) pair counts; the
+    caller re-guarantees anchor membership via anchor_snap when the
+    count dropped (C3' pattern -- reroute candidates may sit off the
+    16-anchor set, and edgerules boards skip the in-chain snap)."""
+    from .routing import ANCHOR_MIN_DEG, COINCIDE_SPAN, COINCIDE_THR
+    from .metrics import _anchor_tangent_angle
+    from .anchors import standard_anchors as _std_anchors
+    from .delivered import q as _dq
+
+    def _dpoints(pts):
+        return [(_dq(px), _dq(py)) for px, py in pts]
+
+    # certificate-caliber accounting: every count below runs on
+    # DELIVERED-quantized points (the cert recomputes independently on
+    # rounded geometry -- fisheries smoke lesson 2026-12-28: float
+    # counting disagrees at the 8px-span and crossing-budget margins)
+    dpts = {i: _dpoints(routes[i]["points"]) for i in routes}
+    dorder = sorted(routes)
+    dnodes = {}
+    # tier-gated fallback (i17/i18 smoke lesson, 2026-12-28): smooth and
+    # vis are NOT floor gates -- any canvas this pass touches has LNC>0
+    # and therefore cannot be certified_b, so a delivered-precision
+    # smooth violation can never demote a grade.  On the certified_c
+    # face (n > 20, tier 21-30) an off-anchor fallback candidate is
+    # worth its aesthetic cost when anchor-clean candidates are
+    # gate-starved; on the certified_b face (n <= 20) form gates still
+    # matter, so moves stay anchor-clean there and an unresolvable pair
+    # is honestly recorded instead.
+    if allow_off_anchor is None:
+        allow_off_anchor = len(router.N) > 20
+
+    def _std_pts(v):
+        got = dnodes.get(v)
+        if got is None:
+            _cx, _cy, _hw, _hh = router.N[v]
+            got = [(p[1], p[2]) for p in _std_anchors(_cx, _cy, _hw, _hh)]
+            dnodes[v] = got
+        return got
+
+    def _on_anchor_set(v, p):
+        return any(abs(ax - p[0]) <= 0.75 and abs(ay - p[1]) <= 0.75
+                   for ax, ay in _std_pts(v))
+
+    def _dcross(view):
+        return int(_delivered_crossing_pairs(
+            [(edges[k][0], edges[k][1], view[k]) for k in dorder]))
+
+    # conservative in-pass pair threshold (i18 lesson, 2026-12-28): the
+    # certificate counts on the SHIFTED+rounded delivered canvas while
+    # this pass counts pre-shift -- grazing pairs (separation ~1px)
+    # flip samples across the 8px gate under that transform (i18: the
+    # pass claimed 0 pairs, the cert flagged 12px/16px).  Counting a
+    # pair at span > 4px makes every claimed elimination delivered-
+    # robust; grazing residuals stay visible and are honestly recorded.
+    _CONS = COINCIDE_SPAN - 4.0
+
+    def _count_pairs(view):
+        idx = sorted(view)
+        out = []
+        for _a in range(len(idx)):
+            for _b in range(_a + 1, len(idx)):
+                ia, ib = idx[_a], idx[_b]
+                s = router._pair_coincide_span(view[ia], view[ib])
+                if s > _CONS:
+                    out.append((ia, ib, s))
+        return out
+
+    total0 = len(_count_pairs(dpts))
+    if not total0:
+        return (0, 0)
+    cross_cap = _dcross(dpts) + cross_budget
+
+    def _occupied_eps(i):
+        # endpoints of every OTHER edge, keyed by the node they attach to
+        # -- a candidate may not land on an already-occupied anchor point
+        # (same-point V junctions are invisible to the LNC gate below the
+        # 8px span and anchor_snap leaves precisely-anchored endpoints
+        # alone, so the delivery contract "two endpoints never share one
+        # anchor point" must be guarded here, review P2-5).
+        out = {edges[i][0]: [], edges[i][1]: []}
+        for j, info in routes.items():
+            if j == i:
+                continue
+            pts_j = info["points"]
+            out.setdefault(edges[j][0], []).append(pts_j[0])
+            out.setdefault(edges[j][1], []).append(pts_j[-1])
+        return out
+
+    for _sweep in range(max_sweeps):
+        pairs = _count_pairs(dpts)
+        if not pairs:
+            break
+        cur_count = len(pairs)
+        cur_span = sum(s for _i, _j, s in pairs)
+        improved = False
+        # worst adherence span first, deterministic index tie order
+        for ia, ib, _s in sorted(pairs, key=lambda t: (-t[2], t[0], t[1])):
+            moved = False
+            for i in (ia, ib):
+                if i in skip:
+                    continue
+                a, b = edges[i]
+                if (min(a, b), max(a, b)) in router.mutual:
+                    continue      # mutual pairs own a dedicated mechanism
+                occ = _occupied_eps(i)
+                # pairs not involving i keep their spans on the trial
+                # canvas -- the recount only touches (i, k) combinations
+                rest = [(x, y, s) for x, y, s in pairs if i not in (x, y)]
+                rest_span = sum(s for _x, _y, s in rest)
+                base = {}
+                dbox = {}
+                for j, info in routes.items():
+                    if j == i:
+                        continue
+                    pts_j = info["points"]
+                    segs_j = list(zip(pts_j[:-1], pts_j[1:]))
+                    base[j] = (segs_j,
+                               [(min(p[0], q[0]), min(p[1], q[1]),
+                                 max(p[0], q[0]), max(p[1], q[1]))
+                                for p, q in segs_j])
+                    dj = dpts[j]
+                    dbox[j] = (min(p[0] for p in dj), min(p[1] for p in dj),
+                               max(p[0] for p in dj), max(p[1] for p in dj))
+                # Two-phase pick: anchor-clean candidates preferred (the
+                # follow-up snap stays a no-op); off-anchor candidates
+                # join only on the certified_c face (tier-gated, see the
+                # allow_off_anchor note) where smooth/vis are floor-
+                # irrelevant.  Rejection counters feed the honest
+                # per-pair diagnostics printed when a pair resists.
+                cands = router._reroute_candidates(a, b, i)
+                # extended vg offers (R14 lesson, 2026-12-28): the base
+                # pool lanes press in dense placements (measured: press
+                # rejects 92/124 on i17's 304px pair) while the vg
+                # corridors route around boxes -- widen the tangential
+                # offset ladder beyond the shared pool's (0, +/-12) so
+                # the planner gets more box-avoiding bodies per anchor
+                # pair.  Construction mirrors routing._reroute_candidates
+                # (same tuple format for _evaluate).
+                from .routing import VG_PAD as _VG_PAD
+                from . import visibility as _vis
+                _rects = [n for v, n in router.N.items()
+                          if v not in (a, b)]
+                _c_vg = router.cl + _VG_PAD
+                for _pa, _pb in router._anchor_variants(a, b):
+                    for _off in (24, -24):
+                        _sa, _sb = router._offset_anchors(a, b, _pa, _pb,
+                                                          _off)
+                        _route = _vis.plan_route(_sa, _sb, _rects, _c_vg)
+                        if _route:
+                            cands.append(("vg", _route["dense"], _sa,
+                                          _sb, _route))
+                best_clean = None
+                best_any = None
+                rej = {"eval": 0, "noop": 0, "press": 0, "far": 0,
+                       "clr": 0, "ang": 0, "ang_d": 0, "occ": 0,
+                       "gain": 0, "cross": 0}
+                _n_cand = 0
+                for cand in cands:
+                    _n_cand += 1
+                    sc, info = router._evaluate(cand, a, b, base, None)
+                    if info is None:
+                        rej["eval"] += 1
+                        continue
+                    if info is routes[i] or info.get("points") == \
+                            routes[i]["points"]:
+                        # phantom candidate (R11/R12 lesson): an aliased
+                        # or equal copy of the current route "resolves"
+                        # nothing yet flips the pass-local recount -- the
+                        # delivered canvas never changes
+                        rej["noop"] += 1
+                        continue
+                    if info.get("press", 0):
+                        rej["press"] += 1
+                        continue
+                    # endpoint-ownership sanity (R12 lesson): a candidate
+                    # whose endpoints sit far off their own nodes' boxes
+                    # is pool garbage -- the post-pass snap would drag
+                    # them back and the delivered geometry is meaningless
+                    from .routing import dist_point_rect as _dpr
+                    _far = False
+                    for _v, _p in ((a, info["points"][0]),
+                                   (b, info["points"][-1])):
+                        _cx, _cy, _hw, _hh = router.N[_v]
+                        if _dpr(_p[0], _p[1], _cx - _hw, _cy - _hh,
+                                _cx + _hw, _cy + _hh) > 8.0:
+                            _far = True
+                            break
+                    if _far:
+                        rej["far"] += 1
+                        continue
+                    mc = info.get("min_clear")
+                    if mc is not None and mc < clearance - 1e-6:
+                        rej["clr"] += 1
+                        continue      # hard gate: edge-box clearance
+                    if min(info.get("ang_a", 0.0),
+                           info.get("ang_b", 0.0)) < ANCHOR_MIN_DEG:
+                        rej["ang"] += 1
+                        continue      # hard gate: anchor smoothness
+                    # delivered-precision smoothness recheck (fisheries
+                    # smoke lesson, 2026-12-28): the float-candidate angle
+                    # can sit above the gate while the certificate's
+                    # independent recomputation on DELIVERED-rounded
+                    # points (metrics.py 466-478, first/last micro-segment
+                    # of dense vg polylines) rotates below it -- reject
+                    # on the exact certificate geometry instead.
+                    pts_n = info["points"]
+                    pts_d = _dpoints(pts_n)
+                    ang_bad = False
+                    for _v, _p0, _p1 in ((a, pts_d[0], pts_d[1]),
+                                         (b, pts_d[-1], pts_d[-2])):
+                        _dx, _dy = _p1[0] - _p0[0], _p1[1] - _p0[1]
+                        _n = math.hypot(_dx, _dy)
+                        _cx, _cy, _hw, _hh = router.N[_v]
+                        # _anchor_tangent_angle reads node["x"]/["y"] AS
+                        # the box center (metrics.py:200) -- router.N
+                        # already stores (center, half-extents)
+                        _ang = _anchor_tangent_angle(
+                            {"x": _cx, "y": _cy,
+                             "w": _hw * 2.0, "h": _hh * 2.0},
+                            _p0, (_dx / _n, _dy / _n) if _n else (0.0, 0.0))
+                        if _n < 1e-9 or _ang < ANCHOR_MIN_DEG:
+                            ang_bad = True
+                            break
+                    if ang_bad:
+                        rej["ang_d"] += 1
+                        continue      # delivered-precision anchor gate
+                    eps = (pts_n[0], pts_n[-1])
+                    if any(abs(e[0] - p[0]) < COINCIDE_THR
+                           and abs(e[1] - p[1]) < COINCIDE_THR
+                           for e, pool in ((eps[0], occ.get(a, ())),
+                                           (eps[1], occ.get(b, ())))
+                           for p in pool):
+                        rej["occ"] += 1
+                        continue      # P2-5: no occupied-anchor landings
+                    # whole-polyline bbox prefilter (same caliber as
+                    # coincide_reroute's span_vs_routes + metrics 1c):
+                    # bboxes separated by > 1px cannot adhere
+                    nl = min(p[0] for p in pts_d)
+                    nt = min(p[1] for p in pts_d)
+                    nh = max(p[0] for p in pts_d)
+                    nb = max(p[1] for p in pts_d)
+                    cnt_i = 0
+                    span_i = 0.0
+                    for j, (jl, jt, jh, jb) in dbox.items():
+                        if (jl - nh > COINCIDE_THR
+                                or nl - jh > COINCIDE_THR
+                                or jt - nb > COINCIDE_THR
+                                or nt - jb > COINCIDE_THR):
+                            continue
+                        s_ij = router._pair_coincide_span(pts_d, dpts[j])
+                        if s_ij > _CONS:
+                            cnt_i += 1
+                            span_i += s_ij
+                    if (len(rest) + cnt_i, rest_span + span_i) >= \
+                            (cur_count, cur_span):
+                        rej["gain"] += 1
+                        continue      # no global lexicographic gain
+                    # delivered-precision crossing budget (the cert's vis
+                    # recount is delivered -- float budgets drift, R5:
+                    # +2 float turned into +3 delivered)
+                    trial_d = dict(dpts)
+                    trial_d[i] = pts_d
+                    if _dcross(trial_d) > cross_cap:
+                        rej["cross"] += 1
+                        continue      # cumulative crossing budget
+                    key = (len(rest) + cnt_i, rest_span + span_i, sc)
+                    clean = (_on_anchor_set(a, pts_d[0])
+                             and _on_anchor_set(b, pts_d[-1]))
+                    if clean and (best_clean is None or key < best_clean[0]):
+                        best_clean = (key, info)
+                    if allow_off_anchor and \
+                            (best_any is None or key < best_any[0]):
+                        best_any = (key, info)
+                chosen = best_clean if best_clean is not None else best_any
+                if chosen is None:
+                    # honest per-pair diagnostics: where did the pool die?
+                    print("[stdraw] coincide resolve: pair %s->%s || %s->%s "
+                          "unresolved (%d cands; reject %s)"
+                          % (edges[ia][0], edges[ia][1],
+                             edges[ib][0], edges[ib][1],
+                             _n_cand, rej))
+                if chosen is not None:
+                    routes[i] = chosen[1]
+                    dpts[i] = _dpoints(routes[i]["points"])
+                    if os.environ.get("STDRAW_CR_DEBUG"):
+                        _cs = sum(p_[0] + p_[1] for _r in routes.values()
+                                  for p_ in _r["points"])
+                        print("[stdraw] cr-debug: moved %s->%s A=%s B=%s "
+                              "canvas_sum=%.1f"
+                              % (a, b, routes[i]["points"][0],
+                                 routes[i]["points"][-1], _cs))
+                    improved = True
+                    moved = True
+                    break
+            if moved:
+                break
+        if not improved:
+            break
+    after = len(_count_pairs(dpts))
+    if os.environ.get("STDRAW_CR_DEBUG"):
+        _cs = sum(p_[0] + p_[1] for _r in routes.values()
+                  for p_ in _r["points"])
+        print("[stdraw] cr-debug: pass-return canvas_sum=%.1f "
+              "after=%d" % (_cs, after))
+    if from_meta is not None and after != total0:
+        from_meta["coincide_resolve"] = {"before": total0, "after": after}
+    return (total0, after)
+
+
 def _p3_face_slot_pass(nodes_px, widths, card_h, edges, routes, router,
                        from_meta=None):
     """P3-0 (GLM-5.4 verdict 2026-12-16 §3.2, jacky GO): face-slot
@@ -6221,6 +6558,10 @@ def _assemble_v4(graph, nodes, edges, routes, pos, y, widths, card_h,
     # ref-scrubbed R/B loop coloring: edge -> the set of declared-loop kinds it belongs to (deterministic rules in docs/layout-modes.md):
     # a single loop in a single color (R=amber/B=sky blue); multiple loops of the same color take that color; multiple loops of different
     # colors or no loop -> neutral (rendering layer slate); polarity (+/-) data unchanged.
+    if os.environ.get("STDRAW_CR_DEBUG"):
+        _cs = sum(p_[0] + p_[1] for _r in routes.values()
+                  for p_ in _r["points"])
+        print("[stdraw] cr-debug: assemble-entry canvas_sum=%.1f" % _cs)
     _eset_dir = {(e.a, e.b) for e in graph.edges}
     _edge_loops = defaultdict(set)
     for lp in getattr(graph, "loops", []):
@@ -7144,6 +7485,7 @@ def layout(graph, config: AutoConfig = None, linestyle: str = "straight",
     # acceptance keeps already-optimal layered canvases byte-identical.
     _hotspot = (None, None)
     _rerouted = False
+    _cr_changed = False   # coincide-resolve mutation flag (M2-A re-snapshot)
     # P3-2 (2026-12-17): the hotspot reroute now also serves the HINT
     # path.  On the manual path the frozen set grows by the USER-DESIGNED
     # edges (style / anchors / waypoints -- those are contracts), but
@@ -7178,6 +7520,35 @@ def layout(graph, config: AutoConfig = None, linestyle: str = "straight",
         # equivalent.  Re-snap is a no-op for already-anchored endpoints.
         if _rerouted:
             router.anchor_snap(routes)
+        # tier-21-30 attack card (registry #25 addendum 3, 2026-12-28):
+        # certificate-caliber coincidence resolve on the final canvas --
+        # see _coincide_resolve_pass.  Boards with zero adherence pairs
+        # (the whole certified_b+ face) never mutate (byte-identical);
+        # a reduced canvas re-guarantees anchor membership via the C3'
+        # idempotent re-snap (edgerules boards skip the in-chain snap,
+        # so this is their only membership guarantee after a move).
+        if os.environ.get("STDRAW_COINCIDE_RESOLVE", "1") != "0":
+            _cr = _coincide_resolve_pass(router, routes, edges,
+                                         cfg.clearance, skip=_cfrozen,
+                                         from_meta=from_meta)
+            _cr_changed = _cr[1] < _cr[0]
+            if _cr_changed:
+                print("[stdraw] coincide resolve: %d -> %d pair(s)"
+                      % _cr)
+                router.anchor_snap(routes)
+                if os.environ.get("STDRAW_CR_DEBUG"):
+                    _cs = sum(p_[0] + p_[1] for _r in routes.values()
+                              for p_ in _r["points"])
+                    print("[stdraw] cr-debug: call-site post-snap "
+                          "canvas_sum=%.1f" % _cs)
+                if from_meta is not None:
+                    # honest dual accounting: the re-snap itself is gated
+                    # coincide-no-worse on tier-1 candidates, but the
+                    # delivered-precision certificate stays the arbiter
+                    from_meta["coincide_resolve"]["after_snap"] = \
+                        len(router._route_coincide_pairs(routes))
+        else:
+            _cr_changed = False
     # P3-0 (GLM-5.4 verdict 2026-12-16 §3.2, jacky GO): face-slot
     # allocation + anchor-membership guarantee -- hint/manual path ONLY.
     # Runs AFTER the hotspot reroute: the hotspot moves edges onto
@@ -7235,7 +7606,7 @@ def layout(graph, config: AutoConfig = None, linestyle: str = "straight",
     # hotspot reroute removed a crossing and the certificate's
     # "routing_consistent" check refused the canvas on the stale count
     # ("routing theory 9 vs geometric recheck 7").
-    if _rerouted or _veto:
+    if _rerouted or _veto or _cr_changed:
         router_pairs = _delivered_crossing_pairs(
             [(edges[_i][0], edges[_i][1],
               [(_dq(px), _dq(py)) for px, py in routes[_i]["points"]])
