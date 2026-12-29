@@ -5913,6 +5913,24 @@ def _coincide_closure_solve(router, routes, edges, clearance, seed_pair,
                     continue
                 seen.add(key)
                 cands.append(("vg", route["dense"], sa, sb, route))
+        # R2b corridor y-stagger (registry #26 addendum 3): the
+        # shared-pool detour lanes all run at y=(ay+by)/2 -- two edges
+        # crossing the same row gap get the SAME corridor line (the
+        # C-type root cause, visible in routing.py:712-717).  Offer
+        # staggered lanes at +/-4..20px (corridor is ~76px tall) so
+        # parallel runs separate beyond the conservative pair gate.
+        _pa0 = routes[e]["points"][0]
+        _pb0 = routes[e]["points"][-1]
+        _ay, _by = router.N[a][1], router.N[b][1]
+        if abs(_by - _ay) > 4:
+            _lane_mid = (_ay + _by) / 2
+            for _dyl in (4, -4, 8, -8, 12, -12, 16, -16, 20, -20):
+                _ly = _lane_mid + _dyl
+                for _off in (0, -30, 30, -60, 60):
+                    _mx = (_pa0[0] + _pb0[0]) / 2 + _off
+                    cands.append(("poly", [_pa0, [_pa0[0], _ly],
+                                           [_mx, _ly], [_pb0[0], _ly],
+                                           _pb0], _pa0, _pb0))
         # the keep-current option participates as a candidate too (the
         # joint solution may legitimately move only SOME closure edges)
         entries = []
