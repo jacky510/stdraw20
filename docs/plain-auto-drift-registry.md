@@ -1373,3 +1373,11 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   floor 描述漂移顺手修正（crossings≤2 系早期草稿，现仅 grade_note）。
   验证：S3r 43-face stash 隔离双 leg42/42 figure 逐字节一致（drift=[]，MUST-MATCH-VIOLATION=[]）+quiet
   pytest412 passed 1 skipped 全绿（1880s）。
+
+- **★#26 补注 6（12-30 午，owner 两决策=卡片收口）**：①推送确认
+  （f046f5c/cbcd9f2/61d145e/784fab2 四提交）；②placement 深度重
+  设计**立独立下卡**（开题时登记 #27：组合证书感知组合选择+多节点
+  联合扰动+列相位+dy 阶梯，预估多日；设计稿成稿后按
+  [[外部联合评审节奏]]外发多方评审）。#26 就此收口：certified_c
+  6→11/20（30%→55%），残对 7 板 19 对如实披露，四层判决事实链
+  （单边池扩展/在集锚闭包/vg 偏移/错峰 lane 全部实测到顶）在册。
