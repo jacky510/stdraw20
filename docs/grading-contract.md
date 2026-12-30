@@ -52,10 +52,13 @@ additive; consumers read `caliber` **before** interpreting `grade`):
 Grading formulas (v2 ladder rework, jacky 2026-11-24 ruling: the grade
 order IS the J0-J4 priority order):
 
-- **floor** (broken -> `uncertified`, never compensated by J2-J4):
-  box press 0 AND edge-box clearance >= 16 AND line coincidence 0 AND
-  `anchors_standard` AND visual crossings <= 2 (crossing band 1) AND dual
-  crossing accounting.
+- **floor** (broken -> `uncertified`, never compensated by J2-J4;
+  metrics.py:969-970 is the single source of truth): box press 0 AND
+  edge-box clearance >= 16 AND line coincidence 0 AND `anchors_standard`
+  AND dual crossing accounting.  (Historical note: an early draft also
+  carried "visual crossings <= 2" here; that band lives on only as a
+  grade_note advisory at metrics.py:1033-1034 -- crossings are a
+  visibility-window property of the upper tiers, never a floor gate.)
 - **`best`** = floor AND 0 visual crossings AND the J2-J4 form gates
   (anchor angles, spacing CV, column snap, card gap, mutual separation,
   and the placement mode's form: symmetry / spine / ring / column axis /

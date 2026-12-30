@@ -3596,7 +3596,15 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
         # declared-loop topology.  Each is quick-scored on the REAL Router
         # output INCLUDING the repair chain; lexicographic
         # (press, clearance, crossings); ties keep the layered baseline.
-        if len(nodes) > 10:
+        # R2a placement-repair runs (STDRAW_NO_PORTFOLIO=1) skip the
+        # portfolio entirely: the nudge must land on the layered pos
+        # that actually delivers -- a portfolio (e.g. graphviz-neato)
+        # winner's pos never passes through _plan_routes again, so a
+        # nudge applied there would be silently dropped (measured
+        # 12-29 night: 24/24 candidates no-op on graphviz-winner
+        # boards).  Unset env = zero path = byte-identical.
+        if len(nodes) > 10 and os.environ.get("STDRAW_NO_PORTFOLIO",
+                                              "0") != "1":
             try:
                 from .candidate_layouts import (graphviz_candidate,
                                                 topology_candidate as _topo_cand,
@@ -5161,6 +5169,33 @@ def _plan_routes(graph, nodes, edges, pos, y, widths, card_h, engine,
     er_presets, er_report).
     """
     # ④ routing (straight/arc first-class, boxes do not press lines) + WS3 theoretical caliber (final-route crossing pairs)
+    # R2a placement-repair hook (registry #26 follow-up, owner-authorized
+    # 2026-12-29): apply a requested node->dx map on the FINAL pos at the
+    # pos->router consumption boundary -- after every placement/portfolio/
+    # snapping stage (a pre-snap nudge would be silently re-rounded to the
+    # 24px column grid).  Set only by the placement-repair wrapper
+    # (STDRAW_PLACEMENT_NUDGE="N13:+8,N26:-4"); unset env = zero path =
+    # byte-identical.  Same-row neighbour gaps are clamped to stay >=
+    # cfg.min_gap (an infeasible nudge no-ops rather than squeezing).
+    _nudge = os.environ.get("STDRAW_PLACEMENT_NUDGE")
+    if _nudge:
+        for _spec in _nudge.split(","):
+            _v, _dx = _spec.split(":")
+            _dx = float(_dx)
+            _neigh = [w for w in nodes
+                      if w != _v and abs(y[w] - y[_v]) < 1e-6]
+            _lo, _hi = -1e9, 1e9
+            for _w in _neigh:
+                if pos[_w] < pos[_v]:
+                    _lo = max(_lo, pos[_w] + widths[_w] / 2 + cfg.min_gap
+                              + widths[_v] / 2)
+                else:
+                    _hi = min(_hi, pos[_w] - widths[_w] / 2 - cfg.min_gap
+                              - widths[_v] / 2)
+            _nx = min(max(pos[_v] + _dx, _lo), _hi)
+            if _lo <= _hi:
+                pos[_v] = _nx
+        print("[stdraw] placement nudge: %s" % _nudge)
     nodes_px = {v: (pos[v], y[v], widths[v], card_h) for v in nodes}
     # Edge placement rules v1 (docs/edge-placement-rules-v1.md): on the
     # AUTO path (manual=None) every endpoint is pre-assigned to a standard

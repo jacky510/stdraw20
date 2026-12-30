@@ -1343,3 +1343,33 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   placement 层杠杆或新路由拓扑族。现状如实保持 **10/20=50%**。
   决策点移交 owner：R2a placement 修复分支（需授权，基线后条件触发
   设计保字节纪律）或接受 50% 落册收口。
+- **★#26 补注 5（12-30，R2a 判决全景收官 + i17 canonical 合入）**：
+  R2a 实现两层落码：`STDRAW_PLACEMENT_NUDGE` env 钩子（_plan_routes
+  入口=全部吸附后；同行钳位 ≥min_gap）+ `STDRAW_NO_PORTFOLIO=1`
+  组合禁用开关（根因修复：四败板交付胜者=graphviz-neato，胜者 pos
+  不再过 _plan_routes，nudge 打在 trial 副本上=24/24 空气实测）；
+  包装脚本 coincide_placement_repair.py（共享边端点优先+非共享端点
+  先于共享（F/链型移共享节点=两端同向平移无效实证）+多对节点晋升
+  +line 边刚性预筛+显式 per-call env 防线程串环境）。
+  **判决全景**：第一轮 18 候选+第二轮 42 候选（4 板×非共享端点交错
+  阶梯 dx±4/8/12，NO_PORTFOLIO 强制 layered）全部未过交付门
+  （LNC=0）；layered 裸排布对照（无 nudge）四板全部 LNC>0
+  （i14 7 对/i12 6 对——layered 排布比 census graphviz 更差，组合
+  偏好 graphviz 质量正确）。**终结论=单节点 dx±4..12 微调仅 i17
+  命中（N13:x−4，±4 例外），其余 6 板残对需要 placement 深度重
+  设计（多节点联合/列相位/排布重构，多日卡，超出 #26 范围）**。
+  **i17 canonical 合入**：胜出 nudge（N13:x−4）重跑入 census →
+  certified_c LNC=0，**DRIFT 双跑 sha256 一致（确定性验证）**，
+  单跑 196s（热机）。
+  **census 终数：certified_c 11/20（55%）**=i00/i01/i03/i07/i08/
+  i09/i10/i11/i16/i17/i19。残对余 7 板 19 对如实披露（i12 2/i13 7/
+  i14 1/i15 2/i18 1/i02 1/i04 3/i05 1/i06 1——i02-i06 另压 ast）。
+  **决策移交 owner**：①接受 55% 收口本卡，placement 深度重设计
+  立独立下卡（组合证书感知+多节点联合扰动+列相位，预估多日）；
+  ②或追加授权继续（不推荐：收益边际递减，三杠杆已系统穷尽）。
+  **诚实项**：本轮 wrapper 四轮 bug（双重循环/emap 键型/错移不相干
+  边/spec 格式）+两个系统性根因（graphviz 胜者 pos 不回流/共享
+  节点优先级反向）——全部修复落码并有守卫；grading-contract.md
+  floor 描述漂移顺手修正（crossings≤2 系早期草稿，现仅 grade_note）。
+  验证：S3r 43-face stash 隔离双 leg42/42 figure 逐字节一致（drift=[]，MUST-MATCH-VIOLATION=[]）+quiet
+  pytest412 passed 1 skipped 全绿（1880s）。
