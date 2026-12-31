@@ -1403,3 +1403,218 @@ antibiotic best。后续 plain-auto 演化以此链比对。
   4-6h）；Stage 3 ≤2h。串行推进，owner 可在任意阶段边界叫停。
 - **开题即送审**：设计稿 v1 先过内部对抗评审，裁定后动码；
   外部多方评审按 owner 节奏指令在动码前进行。
+
+## 登记 #27 补注 1 · 对抗评审裁定 + 设计稿 v2 + 前置门探针两轮（2026-12-31 凌晨）
+
+- **对抗评审（12-30 晚）**：有保留通过，两项动码前强制前置。
+  P0-1 Stage 1 落点错层（cheap 层改动被 Phase B delivered 无 LNC 位
+  六元组覆盖，白投——落点改 Phase B 层，与 #23 比较器卡②对齐）；
+  P0-2 Stage 2 宿主缺写（graphviz pos 回流工程 vs 换宿主代价，
+  二选一写死）；P1×3（预算漏 n30 4.5h+real30 2.2h=6.7h、43-face
+  隔离系零触发空验证应移除、字节口径自相矛盾→统一为 n≤10 不变/
+  n>10 漂移表+grade 非降）；P2×3（保最小胜利先打单擦边对板、
+  Stage 3 降级 ≤1h 枚举探查、修复增益双列测偏向）。裁定全文：
+  sess_efb0a43e…/agent_c80cb6ec…/output.txt，要点蒸馏在设计稿 v2 尾。
+- **设计稿 v2 落盘**（reg27-draft/placement-depth-design.md，
+  13207B）：Stage 1=胜者后 floor 复验守卫（最小切片，完整比较器卡
+  仍归 #23）；Stage 2=两宿主分道（3a layered 先打 i18/i15——其
+  layered 基线=交付现状 2/1，修到 0 即交付；3b graphviz 条件立项先打
+  i14/i12——所需工程仅钩子宿主靶向+Stage 1 守卫两项，finalist
+  trial pos 本就过消费边界钩子，无需新回流管线）；两道省钱闸门
+  恢复+幅值 ±12；Stage 3 降级。
+- **前置门探针 v1（轻骨架）已跑完、结论不可判**：按裁定处方复用
+  _quick_score 骨架（route_all+修复链+R1+证书口径 LNC），四板×三
+  挑战者（topology 对四板全 None，组合块实际无此候选）。LNC 膨胀
+  10-40 倍（dot 基线 60-91 对 vs 交付 2）——骨架绕过 _plan_routes
+  er 锚预分配/行道机械（layout_auto.py:3661-3667 注释早有警告；
+  H6 口径分叉同款）。数字仅留相对参考（stress ≪ neato ≪ dot）。
+  工具=cr27_portfolio_lnc_probe.py，产物=reg27-draft/
+  probe-portfolio-lnc.{json,log}。
+- **前置门探针 v2（忠实口径）已出数（2026-12-31 凌晨，判据正向）**：
+  monkeypatch _layered_placement（:3588 接缝）注入候选 pos/y/rows +
+  STDRAW_NO_PORTFOLIO=1 → 候选经与交付完全同款机械（er 预分配→
+  修复链→hotspot→R1→证书），读交付证书 LNC；探针工具 env 门控，
+  零产品代码改动。首版校准 3/4 不符→破案=驱动漏复刻 layout() 入口
+  SPREAD 覆盖（pitch 80→120/min_gap 18→48，:7233-7235），候选 pos
+  被量化到 80px 网格；修复后 **neato 校准 4/4 全过**（逐项复现现状
+  1/1/2/2）。**判据结果：「组合内存在可取证候选」成立——i15-stress
+  交付即 certified_c（LNC 0/press 0/clr 16.3，floor 全清；+1 板=
+  12/20=60% 线），i12-stress 2→1**；i18/i14 全负（stress 3/3、
+  dot 4/18）；dot 最贵 61 分钟/跑。复现性旁证：i12 原样重跑完整
+  流水线 layout.json 与 cr-n30-final 字节级一致（sha256 同）。
+  **Stage 1 立项成立**；新增设计项=「可取证候选须经 cheap 分数进
+  finalist，cheap floor 盲——stress 进终选路径未验证」（动码前须
+  实测 cheap 三元组或扩多挑战者）。产物：probe2-portfolio-lnc.json
+  （首版坏批归档 *.v1-cfgbug.json）、cr27-probe2/、工具
+  cr27_portfolio_lnc_probe2.py + cr27_inject_run.py。
+- **layered 对照复核**（cr-layered-control 交付证书，12-30）：
+  i12=6/i14=7/i15=2/i18=1 对；交付现状（cr-n30-final）2/1/2/1 与
+  裁定一致。
+- **git 状态**：bf7832e（#27 开题）在本地未推送（origin/table-veto
+  落后 1），推送待 owner 批。
+
+## 登记 #27 补注 2 · 三项批准兑现 + 外部评审 1/3（ChatGPT）归档（2026-12-31）
+
+- **owner 12-31 18:24 批「全按你推荐做」**：①bf7832e 已推送
+  （a79f37a..bf7832e → origin/table-veto）；②v0.13.0 release 已 cut
+  （tag@bf7832e，notes=reg26-draft 稿，正文含 H1 惯例）——档位状态行
+  55% 为 cut 时点口径，探针正向结果属 #27 未交付项不入本期 notes；
+  ③外包按 owner 12-31 18:28 要求重写为**完全自包含版**（五节：从零
+  项目介绍/问题定义/已完成与已排除/设计/六问——外部评审系新对话
+  无历史，此为硬规则，另存记忆档）。
+- **外部评审 1/3（ChatGPT）已归（18:31 owner 转发）**：全文=
+  reg27-draft/external-reviews/chatgpt-v2-review.md，我方快速裁定=
+  同目录 chatgpt-our-assessment.md。要点：**立项**（三票制第一票）；
+  架构转向表述采纳（#26 固定 placement 消解 → #27 placement 侧解）；
+  Q1 守卫第一版够、不上可修复性排序（两层设计登记 #23 素材）；Q2
+  选多挑战者 (a) 但「保留名额+多样性挑战者」3 起步（Candidate
+  Value=Quality+Structural Diversity）；Q3 polish 后注入=v2 现状
+  （消费边界钩子），三保护采纳、坐标系风险被校准 4/4 实证排除；
+  Q4 相对位移优先（差分/同向/单侧/纵向）+i18 优先+i12 缓投入；
+  Q5 冲突图分组+successive halving（我方修正：第一轮只准绝对口径
+  硬门，禁跨族相对分数——探针 v1 教训）；Q6 Stage 1 失败三分类+
+  决策树、「不为 60% 牺牲证书诚信」；八-P0 候选隔离（独立副本
+  禁链式扰动）+消除/转移四指标表（交付门本就是 Final 口径，四指标
+  作诊断增强）；长期 Certificate-aware Placement Optimizer 登记
+  不进本卡；战略「60%=工程承诺、75%=研究上限分开」。**等另外两家
+  集齐后三方综合才改稿（v3）动码**。Stage 1A（i15-stress cheap 资格
+  实证，ChatGPT 执行顺序第一步）=cheap 三元组诊断在跑。
+
+## 登记 #27 补注 3 · 外部评审 2/3（Claude Code）+ 账目权威修正（2026-12-31）
+
+- **评审归档**：全文=reg27-draft/external-reviews/claude-code-v2-review.md，
+  我方快速裁定=同目录 claude-code-our-assessment.md（附 20 张证书
+  权威「板×失败门」表）。
+- **账目权威修正（Claude Code 挑战成立，本条即新口径）**：按
+  cr-n30-final 20 张证书重算——n>20 分档 fallback 下 cert_c=floor
+  四门（press/clr/锚标准/LNC），anchors_smooth 等 form 门不阻塞
+  （i03/i07/i11/i17 四张 cert_c 带形式门失败实证）。**LNC 唯一
+  floor 阻塞板=8 张**（i02/i04/i05/i06/i12/i14/i15/i18，残对 12 对；
+  i02/i05/i06 均单对=新识别的最易目标面），**理论顶修正 15/20→
+  19/20**（i13 双 floor 阻塞 LNC7 对+edge_box_clear，不计本卡）；
+  「残对 7 板 19 对」「i02-i06 六板压 ast」系 #25/#26 时代过时口径，
+  v3 稿全面换新。
+- **关键裁定采纳**：守卫条件从「LNC=0」升级为**「胜者 uncertified
+  且某候选交付档位 ≥ certified_c 才改判」**（档位单调、certified 板
+  零漂移）；多挑战者=惰性触发（胜者 uncertified 才补跑）×固定候选序
+  ×判决只重跑 uncertified 板；因果范围削减（残边端点+夹走廊卡）；
+  零扰动回放+pos 差分两项对照；泛化留出集；Stage 3 倾向砍掉。
+- **重要事实实锤**：cr-n30-final i17 runlog 含 `placement nudge:
+  N13:-4`——**11/20 已含一张手工 env 配置板**（owner 12-29/30 知情
+  裁定）。Claude Code「env 门控板不应计达标率」的挑战追溯适用 i17，
+  三选项交 owner：(a) 维持现口径（手工修复配置计入+卡内披露，我方
+  推荐，工程零增量）；(b) 严格口径（i17 除名=10/20，60% 需 +2）；
+  (c) 产品化（两遍交付结构+超预算，归长期）。
+- **owner 裁决点累积**：①i15 可读性（stress 51 交叉 vs 现交付 25，
+  并排图+守卫交叉增幅上限数值）；②达标率口径 (a)/(b)；③探针扩展
+  i02/i04/i05/i06 四板（+40 分钟，我方推荐扩展）。
+- **探针≠Phase B 挑战**（Claude Code 先解决的事 1）：机械等价有
+  代码事实（采纳=:4102-4104 原始候选 pos 回主路径=注入同款机械）
+  +neato 校准 4/4；「stress 需真实 Phase B 复现+DRIFT 双跑」采纳为
+  Stage 1A 后续确认步骤（1A=cheap 三元组诊断，出数后定路线）。
+
+## 登记 #27 补注 4 · 外部评审 3/3（WorkBuddy）+ 三方综合 + 设计稿 v3（2026-12-31）
+
+- **评审归档**：全文=external-reviews/workbuddy-v2-review.md，我方
+  裁定=workbuddy-our-assessment.md。**三家集齐，3/3 立项零否决**。
+- **三方综合**=external-reviews/synthesis-v3.md。收敛面：Stage 1
+  重写为**条件触发多宿主忠实终选+档位守卫**（certified_c+ 改判、
+  LNC=0 降诊断、repair_candidates 队列、守卫生命周期延后至 3b
+  收尾）；交付判据统一「完整 floor+certified_c 或更高」；注入点
+  三家一致=v2 现状；**扰动主力=反向法向双节点对**（R2a 单节点阶梯
+  全负+宿主内重算残对修正其方法论缺陷）；削减管线（连通分量→绝对
+  口径硬门→几何哈希去重→自适应 ±4 先行）；预算重核（判决只重跑
+  uncertified 板 2-4h）。分歧裁决：Stage 3 砍掉（2:1）；cheap LNC
+  禁预筛（探针 10-40× 膨胀实证）。
+- **设计稿 v3 落盘**（placement-depth-design.md 全文重写）：§0
+  账目换新（8 板 LNC-only/顶 19/20/9 板 19 对）；§2 闭环 Stage 1
+  （五步流程+正确性验证三条+生命周期）；§3 Stage 2（法向反向主力+
+  削减管线+四指标假阳性防护+宿主口径耦合明示）；§4 Stage 3 砍；
+  §8 owner 裁决点四项（达标率口径 a/b/c、i15 可读性 51vs25 交叉+
+  守卫交叉上限、探针扩展 4 板、1A 出数补填）。
+- **1A cheap 三元组诊断已出数（2026-12-31）**：四板 challenger 全为
+  graphviz-neato（press/净距全 0 平手、交叉定胜负：neato 23-39 <
+  stress 34-52 < dot 59-100）——**现行规则下 stress 永远进不了
+  Phase B，单独守卫看不到它**，v3 多宿主准入闭环实证为承重机制；
+  graphviz 族代表=neato，v3 准入下每板新增 1 条全管线（≈3-7 分钟
+  实测），Stage 1 判决预算 2-4h 成立。结果=probe-cheap-triples.json，
+  已填 v3 §1.5。
+- **状态**：v3+裁决点交 owner（四裁决点待批）；1A 已出数、材料齐备，
+  批准后按 v3 §2 动码。
+
+## 登记 #27 补注 5 · owner 撤销 21-30 档（范围重大变更）+ Stage 1 守卫落地（2026-12-31 晚）
+
+- **owner 12-31 21:50 范围指令**：经 i30 demo 手动尝试（几分钟解不
+  开、放弃），裁定「放弃 n>20 以上的研究，只支持 n≤20」——节点过多
+  人类肉眼已判断不出明显关系，可读性/价值随节点数边际递减。
+  **21-30 档研究目标撤销**（分档令 v2 的 60% 靶撤销；n≤10 best /
+  11-20 certified_b 80% 两档维持）；n30 现状 **11/20=55% 作为历史
+  成绩如实保留**，不再投入。
+- **裁决点执行记录**（owner 12-31 18:53「按你推荐做」）：①达标率
+  口径=(a) 手工修复配置计入（i17 先例）；②守卫不加交叉上限（加严
+  会堵死 i15 路径），并排图交 owner 过目（owner 后以手动尝试反馈
+  密排可读性顾虑→触发本条范围指令）；③探针扩展已跑（12/12）：
+  **i04-stress 交付即 certified_c（LNC 0/31 交叉/166s）**、i06-stress
+  LNC=0 但 grade=uncertified（其他门破，近失）、i02/i05 全负、
+  i06-dot LNC=5（31 分钟）。
+- **Stage 1 守卫已动码并验证**（layout_auto.py，未提交）：
+  - 五处编辑：_measure 证书槽（六元组不变+可选 grade/LNC）、
+    _delivered_defects 第二槽位、五个 finalist 调用点五元组化、
+    **档位守卫**（规则胜者全交付评估 < certified_c 时补测缺失宿主族
+    ——stress 必在内/cheap 挑战者/topology；rep 全交付 ≥ certified_c
+    且严格更高才改判；LNC=0 仅诊断）、STDRAW_PORTFOLIO_DEBUG=1
+    门控重抛（诊断设施）。
+  - 修复过程实锤两课：①v3.1 首版触发条件用 finalist-eval grade
+    被高估骗过（i12 finalist-eval cert_c/LNC0 vs 交付 LNC2——
+    finalist 管线缺交付尾 hotspot+R1+量化）→ **改为无条件 arm**
+    （每板 1 次胜者全交付评估，certified 板静默零漂移）；②组合块
+    `except Exception: pass` 曾静默吞守卫 TypeError 使整板回退
+    layered（签名=LNC/x 恰好等于 census）→ env 门控重抛已加。
+  - 验证：n10 冒烟 ✓（非组合路径零影响）、i15-run2 **守卫命中 ✓**
+    （certified_c/LNC0/x51/press0/clr16.3，与探针预测逐项一致，
+    winner=stress+portfolio_guard 元数据落位）、i12-run2/run3
+    **字节=census ✓**（守卫未误发）、单测子集 24/24 ✓。
+  - **口径修正**（实锤）：census 四板胜者=i12/i14/i18→neato、
+    **i15→layered（portfolio_winner=None）**——「四板全是 neato」
+    旧记录有误；i15 达标路径自始依赖守卫。
+- **守卫范围随新指令收窄（v3.1 scope）**：`len(nodes) <= 20` ——
+  n>20 交付保持历史字节（无守卫无漂移，11/20 静态保留）；守卫的
+  价值域=**kept tier（11-20）**：real30 的 uncertified 板（如
+  fisheries LNC=1）成为守卫首战场，潜在 25/30→26/30（83%→87%）。
+- **real30 全量重扫（12-31/01-01 夜，cr27_real30_sweep.py jobs=3）+ 守卫
+  误发实锤 → 守卫转默认关（v3.2）**：扫描结果 **29/30 字节一致**
+  （certified 面+多数板零漂移 ✓），**1 降级=real-groundwater-irrigation
+  best→certified_b**——守卫误发实锤（rules winner 真实交付 best 被
+  `_guard_certificate` 读成 uncertified——评估器管线缺小核 joint_reroute
+  保真段等交付尾段，档位双向不可信）→ stress rep（cert_b）以「严格
+  更高」改判 → 降级。**处置（登记册预案 ii）**：守卫转 **env 选择加入
+  `STDRAW_GRADE_GUARD=1`（默认关）**，复验 groundwater/urban-growth
+  双板字节=census ✓（历史字节全量恢复）；kept tier 维持 **25/30=83%**
+  登记口径。**守卫再启用的前置=两遍交付架构**（先交付规则胜者取真实
+  档位，家族评估走同一完整路径后改判）——登记为 87% 试推卡的前置工程。
+  全量 pytest **412 passed, 1 skipped（43 分钟）** ✓（守卫代码在树上、
+  默认关不影响任何既有行为）。
+- **进行中**：i12-debug（守卫静默诱因定位——影响 kept tier 同路径）、
+  fisheries 守卫首测（kept tier）。i15-run3/i12-run3（n30 验证）
+  随范围撤销降为收尾即弃。
+- **范围声明入文档（owner 12-31 22:27 指令）**：README.md/README_zh-CN.md
+  Scale 行改为「certified 输出定义并支持 n≤20，n>20 超出范围（无质量
+  承诺、无档位目标）」；grading-contract.md 新增 §0 Supported scale
+  band（同义；并如实注明 20<n≤30 仍会出档位 token 但无支持承诺、
+  n>30 由 GRADED_N_MAX 诚实不评级）；docs-consistency gate OK。
+  **GRADED_N_MAX 30→20 的机器层收口列为 owner 决策**（改=现行代码对
+  n30 拒评，11 张 certified_c 不可复现；不改=历史证书可复现、
+  「不做」以文档承诺为准——默认不改）。
+- **守卫静默根因链（12-31 深夜定案，n30 侧出范围不影响 kept tier）**：
+  ①i12-run4（含范围门）静默=**n30>20 守卫禁用** ✓（字节=census 实锤
+  回退历史）；②i12-run3（范围门前）静默=**stress 的 quick-score 在
+  管线内缺席 `_scored`**（独立进程复现 stress quick-score 正常
+  press0/pairs34——嫌疑=管线内缓存态污染，未定案）→ `_greps` 空 →
+  守卫无家族可评；**已修**：守卫的 stress 改从候选全列表 `cands`
+  取（「stress 必在内」字面落实，不依赖 cheap 预筛成败）——该修复
+  将在 real30 重扫的 kept-tier uncertified 板上实证。先前登记的
+  「评估器对 neato 读 cert_c 高估」假设**撤回**（无证据；i12 三次
+  静默均有更简单解释）。fisheries 实证守卫全链诚实（胜者评估
+  uncertified 与交付一致、repair-candidates 队列落位）。
+- **待 owner**：real30 全量重扫（kept tier 2.2h）是否今晚跑；n≤20
+  的下一步方向（83%→87% 试推 vs 项目收官）。

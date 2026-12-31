@@ -3794,7 +3794,7 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                     from .pipeline import gate_repair as _gr2
                     _rt, _ = _gr2(_npx, edges, _rt, graph)
 
-                    def _measure(_router, _rts):
+                    def _measure(_router, _rts, _want_cert=False):
                         # ASSEMBLE + CERTIFICATE: zero-drift measurement.
                         # Every proxy caliber (sampled press, sibling
                         # counting, router pairs) drifted from the
@@ -3821,14 +3821,24 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                         # board (credit: certified_b -> uncertified).
                         # Count caliber, same as [0]/[1] (a double-broken
                         # tie picks the more repairable canvas).
-                        return (_m["box_press_1px"],
+                        _six = (_m["box_press_1px"],
                                 _m["anchor_violations"],
                                 0 if _cert["gates"].get(
                                     "edge_box_clear_ge_16") else 1,
                                 _m["anchor_standard_violations"],
                                 _m["visual_crossings"],
                                 _m["fan_visual_crossings"])
-                    _def = _measure(_r, _rt)
+                        if not _want_cert:
+                            return _six
+                        # reg #27 v3 Stage 1 grade guard: the guard
+                        # compares DELIVERED certificate grades, not the
+                        # six-tuple -- carry the grade/LNC alongside
+                        # (LNC is a diagnostic here, never the gate).
+                        return _six, {"grade": _cert.get("grade"),
+                                      "lnc": _m[
+                                          "line_line_coincident_pairs"],
+                                      "x": _m["crossings"]}
+                    _def, _ci = _measure(_r, _rt, True)
                     # F2 / replan H6 (exclusion audit 2026-12-18): the
                     # finals caliber now INCLUDES the delivery-time
                     # joint_reroute stage.  H6 measured exactly the gap the
@@ -3866,12 +3876,15 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                                 quality=True)
                             _rtj = _rq2.joint_reroute(dict(_rt))
                             if any(_rtj[k] is not _rt[k] for k in _rtj):
-                                _dj = _measure(_rq2, _rtj)
+                                _dj, _cj = _measure(_rq2, _rtj, True)
                                 if _dj < _def:
-                                    _def = _dj
+                                    _def, _ci = _dj, _cj
                         except Exception:
                             pass
-                    return (_def, None)
+                    # second slot (reg #27 v3): delivered-grade info for
+                    # the Stage 1 grade guard (None-safe for legacy
+                    # consumers that ignore it).
+                    return (_def, _ci)
 
                 # FOUR finalists (card B v1.1): layered / challenger, each
                 # in the arc-mode ("arc" = loop edges bow outward) and the
@@ -3892,10 +3905,11 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                         if _cand is None:
                             continue
                         try:
-                            _d, _ = _delivered_defects(
+                            _d, _ci = _delivered_defects(
                                 _cand["pos"], _cand["y"], _cand["rows"],
                                 _mode)
-                            _finalists.append((_d, _label, _cand, _mode))
+                            _finalists.append(
+                                (_d, _label, _cand, _mode, _ci))
                         except Exception:
                             continue
                     # M1-A generator-gap arm (lazy, part 2 -- the honest
@@ -3928,13 +3942,13 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                                     # embedding-bearing candidates (see
                                     # _delivered_defects docstring) --
                                     # delivery-honest by construction.
-                                    _pd, _ = _delivered_defects(
+                                    _pd, _pci = _delivered_defects(
                                         _pc2["pos"], _pc2["y"],
                                         _pc2["rows"], _pmode,
                                         _skip_placement_search=True)
                                     _finalists.append(
                                         (_pd, "planar%d-%s" % (_pi, _pmode),
-                                         _pc2, _pmode))
+                                         _pc2, _pmode, _pci))
                                 except Exception:
                                     continue
                         # Fáry arm (registry #15): the owner's hand
@@ -3965,13 +3979,13 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                                     _v, _layered_c["y"][_v])
                             for _fmode in ("arc", "off"):
                                 try:
-                                    _fd, _ = _delivered_defects(
+                                    _fd, _fci = _delivered_defects(
                                         _fc2["pos"], _fc2["y"],
                                         _fc2["rows"], _fmode,
                                         _skip_placement_search=True)
                                     _finalists.append(
                                         (_fd, "fary%d-%s" % (_fi, _fmode),
-                                         _fc2, _fmode))
+                                         _fc2, _fmode, _fci))
                                 except Exception:
                                     continue
                     # Manual arm (registry #16): a --portfolio-manual
@@ -4021,14 +4035,14 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                                         # measured: coordinates alone
                                         # delivered 1 vis + 1 fan while
                                         # the anchored replay is 0/0).
-                                        _md, _ = _delivered_defects(
+                                        _md, _mci = _delivered_defects(
                                             _mc2["pos"], _mc2["y"],
                                             _mc2["rows"], _mmode,
                                             _skip_placement_search=True,
                                             _manual=cfg.portfolio_manual)
                                         _finalists.append(
                                             (_md, "manual-%s" % _mmode,
-                                             _mc2, _mmode))
+                                             _mc2, _mmode, _mci))
                                     except Exception:
                                         continue
                         except Exception:
@@ -4067,13 +4081,14 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                             "rows": _prows}
                     for _mmode in ("arc", "off"):
                         try:
-                            _pd, _ = _delivered_defects(
+                            _pd, _ptci = _delivered_defects(
                                 _pc2["pos"], _pc2["y"], _pc2["rows"],
                                 _mmode, _skip_placement_search=True)
                             print("[planarT] finalist %s=%s"
                                   % (_mmode, _pd), file=sys.stderr)
                             _finalists.append(
-                                (_pd, "planarT-%s" % _mmode, _pc2, _mmode))
+                                (_pd, "planarT-%s" % _mmode, _pc2, _mmode,
+                                 _ptci))
                         except Exception as _ex:
                             print("[planarT] %s eval failed: %r"
                                   % (_mmode, _ex), file=sys.stderr)
@@ -4085,7 +4100,7 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                 _winner_label = _winner_cand = _winner_mode = None
                 if _finalists:
                     _finalists.sort(key=lambda t: t[0])
-                    for _d, _label, _cand, _mode in _finalists:
+                    for _d, _label, _cand, _mode, _gci in _finalists:
                         if _label == "layered-arc":
                             _winner_label, _winner_cand, _winner_mode = \
                                 _label, None, "arc"
@@ -4097,6 +4112,221 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                         _winner_label, _winner_cand, _winner_mode = \
                             _label, _cand, _mode
                         break
+                # reg #27 v3 Stage 1 · grade guard (owner-approved
+                # 2026-12-31; three-way external review, 3/3 pro-proposal).
+                # The cheap score is admission-blind -- measured (probe
+                # 1A, probe-cheap-triples.json): stress loses the cheap
+                # score on ALL four residual boards (crossings decide,
+                # press/clearance tie at 0), so a certified_c-capable
+                # family can never reach this finalist set under the
+                # single-challenger admission.  When the rules winner's
+                # delivered grade falls BELOW certified_c, the missing
+                # engine families (stress always; topology when
+                # generated; the cheap challenger when unevaluated) get
+                # a DELIVERY-HONEST full evaluation -- the finalist
+                # pipeline plus the delivery tail they would actually
+                # receive (visual hotspot reroute + coincide resolve R1,
+                # mirroring the engine call site) -- and a family that
+                # reaches certified_c or higher STRICTLY overrides the
+                # adoption (grade desc; ties keep the rules winner,
+                # byte-stable).  LNC=0 is a diagnostic here, never the
+                # gate.  Zero-drift property: rules winners whose
+                # delivered grade is already certified_c+ keep their
+                # exact historical bytes; guard losers keep the rules
+                # winner; extra evaluations only spend their own
+                # pipeline time.  Lifecycle (reg #27 v3): this mechanism
+                # is load-bearing for the Stage 2-3b host path -- a
+                # "no upgrade" verdict must DISABLE the guard, not
+                # delete it, until 3b closes.
+                _GRADE_RANK = {"uncertified": 0, "certified_c": 1,
+                               "certified_b": 2, "certified_a": 3,
+                               "best": 4}
+
+                def _guard_certificate(_pos, _y, _rows,
+                                       _arc_mode="arc"):
+                    # DELIVERY-HONEST full evaluation for the grade
+                    # guard: the _delivered_defects pipeline PLUS the
+                    # delivery tail the adopted candidate would actually
+                    # receive on the main path (hotspot reroute + its
+                    # C3' re-snap + coincide resolve R1 + its re-snap --
+                    # engine call site).  Ordinary row-vocabulary
+                    # families are NOT honored as-generated: they get
+                    # polish/anneal exactly like delivery (only the
+                    # embedding-bearing arms skip placement search, and
+                    # they never enter the guard).
+                    _reset_route_caches()
+                    _gp2, _gy2, _gcpb, _gcpa = _crossing_polish(
+                        nodes, edges, [list(r) for r in _rows],
+                        dict(_pos), dict(_y), widths, card_h, cfg)
+                    _gadef = (_gcpb if _gcpb is not None
+                              else _gcpa if _gcpa is not None else 99)
+                    _grws = [list(r) for r in _rows]
+                    if 1 <= _gadef <= POLISH_PAIRS_CAP:
+                        _gp2, _gy2, _grws, _gab, _gaa = \
+                            _anneal_crossings(
+                                nodes, edges, _grws, _gp2, _gy2, widths,
+                                card_h, cfg, fan0=0, vis0=_gadef)
+                    _gapo = {} if _arc_mode == "off" else None
+                    _gnpx, _gr, _grt, _gek, _gerp, _gerr = _plan_routes(
+                        graph, nodes, edges, _gp2, _gy2, widths, card_h,
+                        "cp-sat", {}, None, None, cfg,
+                        arc_pref_override=_gapo)
+                    _grt, _ = _repair_chain(
+                        _gr, _grt, _gerp, "cp-sat", cfg, nodes, edges,
+                        {}, {}, {}, {})
+                    from .pipeline import gate_repair as _ggr
+                    _grt, _ = _ggr(_gnpx, edges, _grt, graph)
+                    # delivery tail (engine path: no manual freeze set)
+                    _ghot = _visual_hotspot_reroute(
+                        _gr, _grt, edges, cfg.clearance, skip=())
+                    if _ghot[1] < _ghot[0]:
+                        _gr.anchor_snap(_grt)
+                    if os.environ.get("STDRAW_COINCIDE_RESOLVE",
+                                      "1") != "0":
+                        _gcr = _coincide_resolve_pass(
+                            _gr, _grt, edges, cfg.clearance, skip=())
+                        if _gcr[1] < _gcr[0]:
+                            _gr.anchor_snap(_grt)
+                    _gv4 = _assemble_v4(
+                        graph, nodes, edges, _grt, _gp2, _gy2, widths,
+                        card_h, deg0, _grws, engine, {}, None, None,
+                        [], _gr.final_crossing_pairs(_grt), None,
+                        _gerp, cfg, linestyle)
+                    from .metrics import certificate_auto, \
+                        scene_from_auto
+                    return certificate_auto(scene_from_auto(_gv4),
+                                            layer="2D", graph=graph)
+
+                def _cert_rank(_cert):
+                    return _GRADE_RANK.get((_cert or {}).get("grade"), 0)
+
+                def _cert_brief(_cert):
+                    _m = (_cert or {}).get("metrics") or {}
+                    return {"grade": (_cert or {}).get("grade"),
+                            "lnc": _m.get("line_line_coincident_pairs"),
+                            "x": _m.get("crossings")}
+
+                _guard_info = None
+                # reg #27 v3.1 scope (owner directive 2026-12-31 21:50):
+                # the 21-30 tier is RETIRED -- "节点过多，人类肉眼已经
+                # 判断不出明显的关系了" (manual attempt on the i30 demo
+                # confirmed).  The grade guard stays active only inside
+                # the supported 11-20 band: n>20 deliveries keep their
+                # exact historical bytes (no guard, no drift), so the
+                # registered 11/20 = 55% census stands as-is.
+                #
+                # reg #27 v3.2 (2027-01-01 night, real30 rescan): the
+                # guard is OPT-IN via STDRAW_GRADE_GUARD=1.  The rescan
+                # measured a MISFIRE: real-groundwater-irrigation's
+                # rules winner (true delivered grade: best) was read
+                # "uncertified" by _guard_certificate -- the evaluator
+                # pipeline misses delivery-tail stages (small-core
+                # joint_reroute fidelity being the prime suspect), so
+                # its grades are NOT delivery-honest on every board.
+                # The misfire demoted a best board to certified_b
+                # (caught by the rescan drift gate).  Until the guard
+                # compares POST-DELIVERY grades (two-pass architecture:
+                # deliver the rules winner, read the real certificate,
+                # then evaluate families through the same full path),
+                # it stays disabled by default; the kept tier stands at
+                # the registered 25/30 = 83%.
+                if not cfg.same_rank and len(nodes) <= 20 and \
+                        os.environ.get("STDRAW_GRADE_GUARD",
+                                       "0") == "1":
+                    # missing engine families only (never re-evaluate a
+                    # family the finalist set already covers)
+                    _have = {_f[2].get("name") for _f in _finalists}
+                    _greps = []
+                    if _chal is not None and \
+                            _chal.get("name") not in _have:
+                        _greps.append((_chal.get("name"), _chal))
+                    if "stress" not in _have:
+                        # pull from the full candidate list, NOT
+                        # _scored: a stress candidate whose quick-score
+                        # raised (measured: i12) would silently vanish
+                        # from the guard's family set otherwise --
+                        # "stress 必在内" (reg #27 v3) means the family
+                        # gets its delivery-honest evaluation even when
+                        # the cheap prescreen cannot score it.
+                        _gsc = next((_c for _c in cands
+                                     if _c.get("name") == "stress"), None)
+                        if _gsc is not None:
+                            _greps.append(("stress", _gsc))
+                    if topo_candidate is not None and \
+                            "topology" not in _have:
+                        _greps.append(("topology", topo_candidate))
+                    # ARM unconditionally (v3.1 fix, 2026-12-31): the
+                    # rules winner's FINALIST certificate OVERSTATES the
+                    # delivered grade -- it skips the delivery tail
+                    # (hotspot + R1 + finalize quantization).  Measured:
+                    # i12's neato finalist-eval read certified_c / LNC 0
+                    # on the un-finalized canvas while the delivered
+                    # canvas carries LNC 2 -- a grade-only trigger would
+                    # have stayed silent on exactly the boards this
+                    # guard exists for.  So: one delivery-honest winner
+                    # evaluation every time (silent when the winner is
+                    # already certified -- zero drift), rep evaluations
+                    # only below certified_c.
+                    _armed = bool(_greps)
+                    if _armed:
+                        try:
+                            _gwc_pos = _winner_cand or _layered_c
+                            _gwc_cert = _guard_certificate(
+                                _gwc_pos["pos"], _gwc_pos["y"],
+                                _gwc_pos["rows"],
+                                _winner_mode or "arc")
+                        except Exception:
+                            _gwc_cert = None
+                        if _gwc_cert is not None and \
+                                _cert_rank(_gwc_cert) >= 1:
+                            _armed = False   # winner already certified
+                    if _armed:
+                        _gbest = None
+                        for _rn, _rc in _greps:
+                            for _gm in ("arc", "off"):
+                                try:
+                                    _gc = _guard_certificate(
+                                        _rc["pos"], _rc["y"],
+                                        _rc["rows"], _gm)
+                                except Exception:
+                                    continue
+                                _gkey = (_cert_rank(_gc),
+                                         _gc["metrics"][
+                                             "visual_crossings"],
+                                         _gc["metrics"]["box_press_1px"],
+                                         _gc["metrics"]["crossings"])
+                                if _gbest is None or \
+                                        _gkey > _gbest[0]:
+                                    _gbest = (_gkey, _rn, _rc, _gm,
+                                              _gc)
+                        if _gbest is not None and \
+                                _gbest[0][0] >= 1 and \
+                                _gbest[0][0] > (_cert_rank(_gwc_cert)
+                                                if _gwc_cert
+                                                else -1):
+                            _gkey, _rn, _rc, _gm, _gc = _gbest
+                            _winner_label = "guard:%s" % _rn
+                            _winner_cand = _rc
+                            _winner_mode = _gm
+                            _guard_info = {
+                                "fired": True,
+                                "rules_winner_grade":
+                                    _cert_brief(_gwc_cert)["grade"],
+                                "rep_name": _rn,
+                                "rep": _cert_brief(_gc)}
+                            print("[stdraw] portfolio grade-guard: "
+                                  "rules winner grade %s -> adopting "
+                                  "%s (grade %s, lnc %s, x %s)"
+                                  % (_cert_brief(_gwc_cert)["grade"],
+                                     _rn, _gc.get("grade"),
+                                     _cert_brief(_gc)["lnc"],
+                                     _cert_brief(_gc)["x"]))
+                        else:
+                            print("[stdraw] repair-candidates: rules "
+                                  "winner grade %s below certified_c; "
+                                  "no family reached it (guard kept "
+                                  "the rules winner)"
+                                  % _cert_brief(_gwc_cert)["grade"])
                 if _winner_cand is not None and \
                         _winner_cand["name"] != "layered-cpsat":
                     pos = dict(_winner_cand["pos"])
@@ -4110,13 +4340,16 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                     if _winner_mode == "off":
                         pos_meta["arc_mode"] = "off"
                     pos_meta.update(_winner_cand.get("meta", {}))
+                    if _guard_info:
+                        pos_meta["portfolio_guard"] = _guard_info
                     mode_rules.append({
                         "tier": 5, "rule": "portfolio:%s" % _winner_cand["name"],
                         "triggered": True,
                         "reason": ("full-pipeline finalists: " +
                                    " ".join(_portfolio_trace) + " | " +
                                    " ".join("%s=%s" % (lb, d)
-                                            for d, lb, _c, _m in _finalists)),
+                                            for d, lb, _c, _m, _ci
+                                            in _finalists)),
                         "trial_gate": "pass"})
                 elif _winner_mode == "off":
                     # layered-noarc won: keep layered positions, deliver
@@ -4129,9 +4362,17 @@ def _detect_mode(graph, nodes, adj, core, edges, deg0, widths, card_h,
                         "reason": ("full-pipeline finalists: " +
                                    " ".join(_portfolio_trace) + " | " +
                                    " ".join("%s=%s" % (lb, d)
-                                            for d, lb, _c, _m in _finalists)),
+                                            for d, lb, _c, _m, _ci
+                                            in _finalists)),
                         "trial_gate": "pass"})
             except Exception:
+                # STDRAW_PORTFOLIO_DEBUG=1: re-raise instead of the
+                # historical silent pass -- the silent swallow once hid
+                # a guard-stage TypeError that silently reverted three
+                # boards to layered delivery (reg #27 Stage 1 debugging
+                # 2026-12-31).  Unset env = historical behavior.
+                if os.environ.get("STDRAW_PORTFOLIO_DEBUG") == "1":
+                    raise
                 pass
         _timing.mark("placement_cp_sat")
         # ③b local polish (small graphs <=10 nodes): hill-climbing horizontal shifts on routing ground-truth total cost, explicitly

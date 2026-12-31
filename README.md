@@ -6,7 +6,7 @@
 
 *Text DSL in → diagram with a quality certificate out. Honest grades, never fake "zero crossings" claims.*
 
-**Scale expectations, up front: recommended ≤ 10 nodes · classic recipe ~10 s per figure (graphviz-dot: 0.03 s — stdraw is 2–3 orders of magnitude slower by design, trading speed for hard quality gates + a machine-readable certificate) · n ≥ 50 not recommended.** Numbers: [benchmarks/REPORT.md](benchmarks/REPORT.md)
+**Scale expectations, up front: certified output is defined and supported for n ≤ 20 figures — n > 20 is out of scope (no quality promise, no graded target; owner directive 2026-12-31) · recommended ≤ 10 nodes · classic recipe ~10 s per figure (graphviz-dot: 0.03 s — stdraw is 2–3 orders of magnitude slower by design, trading speed for hard quality gates + a machine-readable certificate).** Numbers: [benchmarks/REPORT.md](benchmarks/REPORT.md)
 
 English | [中文](README_zh-CN.md)
 

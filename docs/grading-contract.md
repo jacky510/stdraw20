@@ -13,6 +13,21 @@ Canonical facts are the CODE, never the prose:
 - v1 grading: `certificate()` in `stdraw/metrics.py` (caliber `v1-legacy`,
   recipe `ortho-v1`).
 
+## 0. Supported scale band (owner directive 2026-12-31)
+
+**The graded contract covers n ≤ 20 figures.** Figures with more than
+20 nodes are **out of scope**: no tier targets, no quality promise, and
+no support commitment — hosts should not route n > 20 graphs through the
+graded pipeline expecting a meaningful grade. (n > 30 is additionally
+honestly ungraded by `GRADED_N_MAX` in `stdraw/metrics.py`; the
+20 < n ≤ 30 band still emits a grade token for legacy corpora such as
+`random-n30-*`, but those tokens carry no support commitment.)
+
+Rationale: the certificate's value anchor is a human-checkable causal
+loop diagram — beyond ~20 nodes, human-readability collapses and the
+tier numbers stop tracking real value (owner ruling after a manual
+attempt on a 30-node demo failed to untangle it).
+
 ## 1. Grade tokens (what `certificate.json.grade` can contain)
 
 | caliber | recipe | tokens emitted by the 2D pipeline |
